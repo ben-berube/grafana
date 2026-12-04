@@ -1,5 +1,6 @@
 {
   "units": [
-    "public/app/api"
+    "public/app/api",
+    "public/app/core"
   ]
 }
