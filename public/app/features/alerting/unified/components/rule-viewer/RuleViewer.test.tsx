@@ -43,7 +43,7 @@ import { stringifyIdentifier } from '../../utils/rule-id';
 import { AlertRuleProvider } from './RuleContext';
 import RuleViewer from './RuleViewer';
 import { ActiveTab } from './activeTab';
-import { addRulePageEnrichmentSection } from './tabs/extensions/RuleViewerExtension';
+import { type RuleViewerExtensionProps, addRulePageEnrichmentSection } from './tabs/extensions/RuleViewerExtension';
 
 jest.mock('@grafana/assistant', () => ({
   useAssistant: () => ({ isAvailable: false, openAssistant: jest.fn() }),
@@ -624,16 +624,17 @@ describe('RuleViewer', () => {
     });
 
     it('should pass correct props to enrichment section extension for editable rule', async () => {
-      const mockEnrichmentExtension = jest.fn(() => <div data-testid="enrichment-section">Enrichment Section</div>);
+      const mockEnrichmentExtension = jest.fn((_props: RuleViewerExtensionProps) => (
+        <div data-testid="enrichment-section">Enrichment Section</div>
+      ));
       addRulePageEnrichmentSection(mockEnrichmentExtension);
 
       await renderRuleViewer(mockRule, mockRuleIdentifier, ActiveTab.Enrichment);
 
-      expect(mockEnrichmentExtension).toHaveBeenCalledWith(
+      expect(mockEnrichmentExtension.mock.calls.map(([props]) => props)).toContainEqual(
         expect.objectContaining({
           ruleUid: 'test-rule-uid',
-        }),
-        expect.any(Object)
+        })
       );
       expect(screen.getByTestId('enrichment-section')).toBeInTheDocument();
     });
@@ -645,16 +646,17 @@ describe('RuleViewer', () => {
         AccessControlAction.AlertingInstancesExternalRead,
       ]);
 
-      const mockEnrichmentExtension = jest.fn(() => <div data-testid="enrichment-section">Enrichment Section</div>);
+      const mockEnrichmentExtension = jest.fn((_props: RuleViewerExtensionProps) => (
+        <div data-testid="enrichment-section">Enrichment Section</div>
+      ));
       addRulePageEnrichmentSection(mockEnrichmentExtension);
 
       await renderRuleViewer(mockRule, mockRuleIdentifier, ActiveTab.Enrichment);
 
-      expect(mockEnrichmentExtension).toHaveBeenCalledWith(
+      expect(mockEnrichmentExtension.mock.calls.map(([props]) => props)).toContainEqual(
         expect.objectContaining({
           ruleUid: 'test-rule-uid',
-        }),
-        expect.any(Object)
+        })
       );
       expect(screen.getByTestId('enrichment-section')).toBeInTheDocument();
     });
