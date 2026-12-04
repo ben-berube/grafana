@@ -66,8 +66,7 @@ export function VisualizationSuggestionCard({ data, suggestion, width, className
 
     content = (
       <div {...commonButtonProps}>
-        {/* to use inert in React 18, we have to do this hacky object spread thing. https://stackoverflow.com/questions/72720469/error-when-using-inert-attribute-with-typescript */}
-        <div style={innerStyles} className={styles.renderContainer} {...{ inert: '' }}>
+        <div style={innerStyles} className={styles.renderContainer} ref={makeInert}>
           <PanelRenderer
             title=""
             data={previewData}
@@ -83,6 +82,11 @@ export function VisualizationSuggestionCard({ data, suggestion, width, className
   }
 
   return <Tooltip content={suggestion.description ?? suggestion.name}>{content}</Tooltip>;
+}
+
+// React 18 does not know the `inert` prop, and React 19 treats `inert=""` as false, so set the attribute directly.
+function makeInert(element: HTMLDivElement | null) {
+  element?.toggleAttribute('inert', true);
 }
 
 const getStyles = (theme: GrafanaTheme2) => {

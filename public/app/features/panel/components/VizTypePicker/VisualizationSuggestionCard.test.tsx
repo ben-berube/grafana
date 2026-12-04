@@ -52,6 +52,7 @@ describe('VisualizationSuggestionCard', () => {
 
     expect(screen.getByLabelText('Time series')).toBeInTheDocument();
     expect(screen.getByTestId('panel-renderer')).toBeInTheDocument();
+    expect(screen.getByTestId('panel-renderer').closest('[inert]')).toBeInTheDocument();
   });
 
   it('should render an image card when imgSrc is provided', () => {
