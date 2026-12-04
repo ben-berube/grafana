@@ -6,6 +6,7 @@
     "public/app/features/variables",
     "public/app/routes",
     "public/app/types",
-    "public/test"
+    "public/test",
+    "scripts/tests"
   ]
 }
