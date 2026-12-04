@@ -7,6 +7,7 @@
     "public/app/features/dashboard-scene",
     "public/app/features/explore",
     "public/app/features/panel",
+    "public/app/features/query",
     "public/app/features/templating",
     "public/app/features/variables",
     "public/app/routes",
