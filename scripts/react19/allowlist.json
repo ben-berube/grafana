@@ -5,6 +5,7 @@
     "public/app/features/templating",
     "public/app/features/variables",
     "public/app/routes",
-    "public/app/types"
+    "public/app/types",
+    "public/test"
   ]
 }
