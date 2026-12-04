@@ -200,6 +200,7 @@ describe('SidebarFooter', () => {
       expect(screen.queryByRole('button', { name: /select multiple items/i })).not.toBeInTheDocument();
       // The count text is still in the DOM, but inside the aria-hidden counts layer.
       expect(screen.getByText('2 items').closest('[aria-hidden="true"]')).toBeInTheDocument();
+      expect(screen.getByText('2 items').closest('[inert]')).toBeInTheDocument();
     });
 
     it('does not render the bar when items are selected but multi-select mode is off', () => {

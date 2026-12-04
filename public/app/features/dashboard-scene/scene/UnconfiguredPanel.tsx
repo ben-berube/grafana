@@ -36,6 +36,7 @@ import {
   textFrames,
   useViewPhase,
 } from '../utils/unconfiguredPanelUtils';
+import { useInertRef } from '../utils/useInertRef';
 import { findVizPanelByKey, getVizPanelKeyForPanelId } from '../utils/utils';
 
 import { DashboardScene } from './DashboardScene';
@@ -90,6 +91,8 @@ export function UnconfiguredPanelComp(props: PanelProps) {
     }
   };
   const phase = useViewPhase(isActive);
+  const isButtonsVisible = phase !== ViewPhase.QuietInitial && phase !== ViewPhase.Quiet;
+  const buttonListRef = useInertRef<HTMLDivElement>(!isButtonsVisible);
 
   const onConfigure = () => {
     locationService.partial({ editPanel: props.id });
@@ -163,7 +166,6 @@ export function UnconfiguredPanelComp(props: PanelProps) {
   }
 
   const isQuietVisible = phase !== ViewPhase.Active;
-  const isButtonsVisible = phase !== ViewPhase.QuietInitial && phase !== ViewPhase.Quiet;
 
   const buttons: Array<{
     key: string;
@@ -238,7 +240,7 @@ export function UnconfiguredPanelComp(props: PanelProps) {
           <div
             className={cx(styles.buttonList, isCompact && styles.buttonListCompact, !isButtonsVisible && styles.hidden)}
             aria-hidden={!isButtonsVisible}
-            {...(!isButtonsVisible ? { inert: '' } : {})}
+            ref={buttonListRef}
           >
             {buttons.map((button, i) => (
               <div
