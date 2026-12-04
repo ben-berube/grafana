@@ -2,6 +2,7 @@
   "units": [
     "public/app/api",
     "public/app/core",
-    "public/app/features/templating"
+    "public/app/features/templating",
+    "public/app/features/variables"
   ]
 }
