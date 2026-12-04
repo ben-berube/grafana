@@ -1,6 +1,7 @@
 {
   "units": [
     "public/app/api",
-    "public/app/core"
+    "public/app/core",
+    "public/app/features/templating"
   ]
 }
