@@ -4,7 +4,6 @@ import { DragDropContext, Draggable, Droppable } from '@hello-pangea/dnd';
 import { type GrafanaTheme2 } from '@grafana/data';
 import { selectors } from '@grafana/e2e-selectors';
 import { t } from '@grafana/i18n';
-import { config } from '@grafana/runtime';
 import { type SceneComponentProps, sceneGraph, SceneObjectBase } from '@grafana/scenes';
 import { ScrollContainer, Sidebar, useStyles2 } from '@grafana/ui';
 import addPanelSvg from 'img/dashboards/add-panel.svg';
@@ -129,7 +128,7 @@ function AddNewEditPaneRenderer({ model }: SceneComponentProps<AddNewEditPane>) 
           <AddTab dashboardScene={dashboardScene} selectedElement={selectedObj} />
         </AddNewSection>
         <AddNewSection title={t('dashboard-scene.dashboard-side-pane-new.dashboard-controls', 'Dashboard controls')}>
-          {config.featureToggles.dashboardUnifiedDrilldownControls && <AddFilters dashboardScene={dashboardScene} />}
+          <AddFilters dashboardScene={dashboardScene} />
           <AddVariable dashboardScene={dashboardScene} selectedElement={selectedObj} />
           <AddAnnotationQuery dashboardScene={dashboardScene} />
           <AddLink dashboardScene={dashboardScene} />

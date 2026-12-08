@@ -1,6 +1,5 @@
 import { selectors } from '@grafana/e2e-selectors';
 import { Trans, t } from '@grafana/i18n';
-import { config } from '@grafana/runtime';
 import { type SceneObject, SceneVariableSet, sceneUtils } from '@grafana/scenes';
 import { Box, Button, Stack } from '@grafana/ui';
 
@@ -54,9 +53,7 @@ function SectionVariablesListInner({ sectionOwner, variableSet }: SectionVariabl
   const { variables: rawVariables } = variableSet.useState();
   const variables = filterSectionRepeatLocalVariables(rawVariables, variableSet);
   const topPlacementLabel = getTopPlacementLabel(sectionOwner);
-  const visibleCount = config.featureToggles.dashboardUnifiedDrilldownControls
-    ? variables.filter((v) => !sceneUtils.isAdHocVariable(v)).length
-    : variables.length;
+  const visibleCount = variables.filter((v) => !sceneUtils.isAdHocVariable(v)).length;
 
   return (
     <>

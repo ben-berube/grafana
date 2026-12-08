@@ -108,13 +108,7 @@ export function useEditOptions(this: TabItem, isNewElement: boolean): OptionsPan
   }, [model]);
 
   const editOptions = sectionVariablesEnabled
-    ? [
-        tabCategory,
-        ...(config.featureToggles.dashboardUnifiedDrilldownControls ? [sectionFiltersCategory] : []),
-        sectionVariablesCategory,
-        ...layoutCategory,
-        repeatCategory,
-      ]
+    ? [tabCategory, sectionFiltersCategory, sectionVariablesCategory, ...layoutCategory, repeatCategory]
     : [tabCategory, ...layoutCategory, repeatCategory];
 
   const conditionalRenderingCategory = useMemo(

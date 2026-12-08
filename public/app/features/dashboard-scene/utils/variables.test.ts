@@ -447,7 +447,7 @@ describe('when creating variables objects', () => {
       description: 'Adhoc Description',
       allowCustomValue: false,
       applicabilityEnabled: false,
-      $behaviors: [expect.any(ReportInteractionBehavior)],
+      $behaviors: [expect.any(ReportInteractionBehavior), expect.any(Object)],
       hide: 0,
       label: 'Adhoc Label',
       name: 'adhoc',
@@ -469,6 +469,8 @@ describe('when creating variables objects', () => {
       useQueriesAsFilterForOptions: true,
       supportsMultiValueOperators: false,
       enableGroupBy: false,
+      collapsible: true,
+      drilldownRecommendationsEnabled: true,
       layout: 'combobox',
     });
   });
@@ -529,7 +531,7 @@ describe('when creating variables objects', () => {
       key: expect.any(String),
       description: 'Adhoc Description',
       applicabilityEnabled: false,
-      $behaviors: [expect.any(ReportInteractionBehavior)],
+      $behaviors: [expect.any(ReportInteractionBehavior), expect.any(Object)],
       hide: 0,
       label: 'Adhoc Label',
       name: 'adhoc',
@@ -558,6 +560,8 @@ describe('when creating variables objects', () => {
       useQueriesAsFilterForOptions: true,
       supportsMultiValueOperators: false,
       enableGroupBy: false,
+      collapsible: true,
+      drilldownRecommendationsEnabled: true,
       layout: 'combobox',
     });
   });
@@ -642,6 +646,8 @@ describe('when creating variables objects', () => {
         datasource: { uid: 'gdev-prometheus', type: 'prometheus' },
         applyMode: 'auto',
         allowCustomValue: true,
+        drilldownRecommendationsEnabled: true,
+        $behaviors: [expect.any(Object)],
       });
     });
   });

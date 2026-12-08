@@ -211,10 +211,10 @@ describe('DashboardOutline', () => {
           </WrapSidebar>
         </ElementSelectionContext.Provider>
       );
-      // select Row lvl 1 (index 3 because Variables is at 0, Annotations at 1, Links at 2)
+      // select Row lvl 1 (index 4 because Filters is at 0, Variables at 1, Annotations at 2, Links at 3)
       await user.click(screen.getByTestId(selectors.components.PanelEditor.Outline.item('Row level 1')));
       expect(DashboardInteractions.outlineItemClicked).toHaveBeenNthCalledWith(1, {
-        index: 3,
+        index: 4,
         depth: 1,
         isEditing: true,
       });

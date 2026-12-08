@@ -182,10 +182,7 @@ export const TimeSeriesPanel = ({
                   };
 
                   const groupingFilters =
-                    seriesIdx !== null &&
-                    (config.featureToggles.perPanelFiltering ||
-                      config.featureToggles.dashboardUnifiedDrilldownControls) &&
-                    getFiltersBasedOnGrouping
+                    seriesIdx !== null && getFiltersBasedOnGrouping
                       ? getGroupedFilters(alignedFrame, seriesIdx, getFiltersBasedOnGrouping)
                       : [];
 
@@ -204,10 +201,7 @@ export const TimeSeriesPanel = ({
                       replaceVariables={replaceVariables}
                       dataLinks={dataLinks}
                       filterByGroupedLabels={
-                        (config.featureToggles.perPanelFiltering ||
-                          config.featureToggles.dashboardUnifiedDrilldownControls) &&
-                        groupingFilters.length &&
-                        onAddAdHocFilters
+                        groupingFilters.length && onAddAdHocFilters
                           ? {
                               onFilterForGroupedLabels: () => {
                                 onAddAdHocFilters(groupingFilters);

@@ -1,11 +1,5 @@
 import { config } from '@grafana/runtime';
-import {
-  type AdHocFiltersVariable,
-  type GroupByVariable,
-  type MultiValueVariable,
-  sceneGraph,
-  SceneRefreshPicker,
-} from '@grafana/scenes';
+import { type AdHocFiltersVariable, type MultiValueVariable, sceneGraph, SceneRefreshPicker } from '@grafana/scenes';
 import { type Dashboard, type VariableModel } from '@grafana/schema';
 import {
   type Spec as DashboardV2Spec,
@@ -170,7 +164,7 @@ describe('DashboardSceneSerializer', () => {
           config.featureToggles.groupByVariable = false;
         });
 
-        it('Can detect group by static options change', () => {
+        it('does not instantiate a standalone group-by variable', () => {
           const dashboard = transformSaveModelToScene({
             dashboard: {
               title: 'hello',
@@ -209,16 +203,8 @@ describe('DashboardSceneSerializer', () => {
             },
             meta: {},
           });
-          const initialSaveModel = transformSceneToSaveModel(dashboard);
-          dashboard.setInitialSaveModel(initialSaveModel);
 
-          const variable = sceneGraph.lookupVariable('GroupBy', dashboard) as GroupByVariable;
-          variable.setState({ defaultOptions: [{ text: 'Host', value: 'host' }] });
-          const result = dashboard.getDashboardChanges(false, true);
-
-          expect(result.hasVariableValueChanges).toBe(false);
-          expect(result.hasChanges).toBe(true);
-          expect(result.diffCount).toBe(1);
+          expect(sceneGraph.lookupVariable('GroupBy', dashboard)).toBeNull();
         });
 
         it('Can detect adhoc filter static options change', () => {
@@ -589,7 +575,7 @@ describe('DashboardSceneSerializer', () => {
           config.featureToggles.groupByVariable = false;
         });
 
-        it('Can detect group by static options change', () => {
+        it('does not instantiate a standalone group-by variable', () => {
           const dashboard = setupV2({
             variables: [
               {
@@ -622,13 +608,7 @@ describe('DashboardSceneSerializer', () => {
             ],
           });
 
-          const variable = sceneGraph.lookupVariable('GroupBy', dashboard) as GroupByVariable;
-          variable.setState({ defaultOptions: [{ text: 'Host', value: 'host' }] });
-          const result = dashboard.getDashboardChanges(false, true);
-
-          expect(result.hasVariableValueChanges).toBe(false);
-          expect(result.hasChanges).toBe(true);
-          expect(result.diffCount).toBe(1);
+          expect(sceneGraph.lookupVariable('GroupBy', dashboard)).toBeNull();
         });
 
         it('Can detect adhoc filter static options change', () => {

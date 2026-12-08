@@ -544,7 +544,7 @@ describe('getDashboardChanges with adHocFilterDefaultValues', () => {
       expect(result.hasVariableValueChanges).toBe(false);
     });
 
-    it('should reset all filters when saveVariables is false', () => {
+    it('preserves origin filters and restores runtime filters when saveVariables is false', () => {
       const initial = makeDashboardWithAdhoc([{ key: 'a', operator: '=', value: '1' }]);
       const changed = makeDashboardWithAdhoc([
         { key: 'a', operator: '=', value: '1' },
@@ -554,7 +554,10 @@ describe('getDashboardChanges with adHocFilterDefaultValues', () => {
       getRawDashboardChanges(initial, changed, false, false, false);
 
       const savedFilters = (changed.templating!.list![0] as AdHocVariableModel).filters;
-      expect(savedFilters).toEqual([{ key: 'a', operator: '=', value: '1' }]);
+      expect(savedFilters).toEqual([
+        { key: 'host', operator: '=', value: 'localhost', origin: 'dashboard' },
+        { key: 'a', operator: '=', value: '1' },
+      ]);
     });
   });
 });
