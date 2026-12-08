@@ -160,12 +160,7 @@ describe('AdHocFiltersVariableEditor', () => {
   });
 
   describe('enableGroupBy', () => {
-    afterEach(() => {
-      config.featureToggles.dashboardUnifiedDrilldownControls = false;
-    });
-
     it('should preserve enableGroupBy from deserialization', async () => {
-      config.featureToggles.dashboardUnifiedDrilldownControls = true;
       getGroupByKeysMock = () => Promise.resolve([]);
 
       const { variable } = await setup(undefined, { enableGroupBy: true });
@@ -173,8 +168,7 @@ describe('AdHocFiltersVariableEditor', () => {
       expect(variable.state.enableGroupBy).toBe(true);
     });
 
-    it('should show Enable group by toggle when datasource supports getGroupByKeys and feature flag is on', async () => {
-      config.featureToggles.dashboardUnifiedDrilldownControls = true;
+    it('should show Enable group by toggle when datasource supports getGroupByKeys', async () => {
       getGroupByKeysMock = () => Promise.resolve([]);
 
       const { renderer } = await setup();
@@ -185,7 +179,6 @@ describe('AdHocFiltersVariableEditor', () => {
     });
 
     it('should not show Enable group by toggle when datasource does not support getGroupByKeys', async () => {
-      config.featureToggles.dashboardUnifiedDrilldownControls = true;
       getGroupByKeysMock = undefined;
 
       const { renderer } = await setup();
@@ -195,19 +188,7 @@ describe('AdHocFiltersVariableEditor', () => {
       });
     });
 
-    it('should not show Enable group by toggle when feature flag is off', async () => {
-      config.featureToggles.dashboardUnifiedDrilldownControls = false;
-      getGroupByKeysMock = () => Promise.resolve([]);
-
-      const { renderer } = await setup();
-
-      await waitFor(() => {
-        expect(renderer.queryByText('Enable group by')).not.toBeInTheDocument();
-      });
-    });
-
     it('should toggle enableGroupBy when Enable group by switch is clicked', async () => {
-      config.featureToggles.dashboardUnifiedDrilldownControls = true;
       getGroupByKeysMock = () => Promise.resolve([]);
 
       const { renderer, variable, user } = await setup(undefined, { enableGroupBy: true });
@@ -227,13 +208,11 @@ describe('AdHocFiltersVariableEditor', () => {
 
   describe('default group-by origin', () => {
     afterEach(() => {
-      config.featureToggles.dashboardUnifiedDrilldownControls = false;
       config.featureToggles.adHocFilterDefaultValues = false;
     });
 
-    it('should show default group by editor when both flags are on and enableGroupBy is true', async () => {
+    it('should show default group by editor when default values are enabled and enableGroupBy is true', async () => {
       config.featureToggles.adHocFilterDefaultValues = true;
-      config.featureToggles.dashboardUnifiedDrilldownControls = true;
       getGroupByKeysMock = () => Promise.resolve([]);
 
       const { renderer } = await setup(undefined, { enableGroupBy: true });
@@ -246,7 +225,6 @@ describe('AdHocFiltersVariableEditor', () => {
 
     it('should not show default group by editor when enableGroupBy is off', async () => {
       config.featureToggles.adHocFilterDefaultValues = true;
-      config.featureToggles.dashboardUnifiedDrilldownControls = true;
       getGroupByKeysMock = () => Promise.resolve([]);
 
       const { renderer } = await setup();
@@ -257,22 +235,8 @@ describe('AdHocFiltersVariableEditor', () => {
       expect(renderer.queryByTestId('default-groupby-editor')).not.toBeInTheDocument();
     });
 
-    it('should not show default group by editor when dashboardUnifiedDrilldownControls is off', async () => {
-      config.featureToggles.adHocFilterDefaultValues = true;
-      config.featureToggles.dashboardUnifiedDrilldownControls = false;
-      getGroupByKeysMock = () => Promise.resolve([]);
-
-      const { renderer } = await setup(undefined, { enableGroupBy: true });
-
-      await waitFor(() => {
-        expect(renderer.getByTestId('origin-filters-editor')).toBeInTheDocument();
-      });
-      expect(renderer.queryByTestId('default-groupby-editor')).not.toBeInTheDocument();
-    });
-
     it('should update originFilters when group-by selection changes', async () => {
       config.featureToggles.adHocFilterDefaultValues = true;
-      config.featureToggles.dashboardUnifiedDrilldownControls = true;
       getGroupByKeysMock = () => Promise.resolve([]);
 
       const { variable } = await setup(undefined, { enableGroupBy: true });
@@ -298,7 +262,6 @@ describe('AdHocFiltersVariableEditor', () => {
 
     it('adhoc controller should not have enableGroupBy property', async () => {
       config.featureToggles.adHocFilterDefaultValues = true;
-      config.featureToggles.dashboardUnifiedDrilldownControls = true;
       getGroupByKeysMock = () => Promise.resolve([]);
 
       const { renderer } = await setup(undefined, { enableGroupBy: true });

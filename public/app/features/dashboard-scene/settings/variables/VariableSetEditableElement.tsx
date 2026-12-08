@@ -5,7 +5,6 @@ import { useCallback, useId, useMemo } from 'react';
 import { type GrafanaTheme2, VariableHide } from '@grafana/data';
 import { selectors } from '@grafana/e2e-selectors';
 import { t, Trans } from '@grafana/i18n';
-import { config } from '@grafana/runtime';
 import { type SceneObject, type SceneVariable, type SceneVariableSet, sceneUtils } from '@grafana/scenes';
 import { Box, Button, Icon, Stack, Text, Tooltip, useStyles2 } from '@grafana/ui';
 import { OptionsPaneCategoryDescriptor } from 'app/features/dashboard/components/PanelEditor/OptionsPaneCategoryDescriptor';
@@ -57,13 +56,9 @@ export class VariableSetEditableElement implements EditableDashboardElement {
   }
 
   public getOutlineChildren() {
-    let variables = filterSectionRepeatLocalVariables(this.set.state.variables, this.set).filter((variable) =>
-      isEditableVariableType(variable.state.type)
+    const variables = filterSectionRepeatLocalVariables(this.set.state.variables, this.set).filter(
+      (variable) => isEditableVariableType(variable.state.type) && !sceneUtils.isAdHocVariable(variable)
     );
-
-    if (config.featureToggles.dashboardUnifiedDrilldownControls) {
-      variables = variables.filter((variable) => !sceneUtils.isAdHocVariable(variable));
-    }
 
     const { visible, controlsMenu, hidden } = partitionVariablesByDisplay(variables);
     return [...visible, ...controlsMenu, ...hidden];
@@ -103,13 +98,7 @@ export function VariableList({ set }: { set: SceneVariableSet }) {
 
   const editableVariables = useMemo(() => {
     return filterSectionRepeatLocalVariables(variables, set).filter((variable) => {
-      if (!isEditableVariableType(variable.state.type)) {
-        return false;
-      }
-      if (config.featureToggles.dashboardUnifiedDrilldownControls && sceneUtils.isAdHocVariable(variable)) {
-        return false;
-      }
-      return true;
+      return isEditableVariableType(variable.state.type) && !sceneUtils.isAdHocVariable(variable);
     });
   }, [variables, set]);
 

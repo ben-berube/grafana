@@ -1535,15 +1535,7 @@ describe('sceneVariablesSetToVariables', () => {
     `);
     });
 
-    describe('when the dashboardUnifiedDrilldownControls feature toggle is enabled', () => {
-      beforeAll(() => {
-        config.featureToggles.dashboardUnifiedDrilldownControls = true;
-      });
-
-      afterAll(() => {
-        config.featureToggles.dashboardUnifiedDrilldownControls = false;
-      });
-
+    describe('enableGroupBy', () => {
       it('should persist enableGroupBy as enableGroupBy', () => {
         const variable = new AdHocFiltersVariable({
           name: 'test',

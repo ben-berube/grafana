@@ -136,23 +136,26 @@ describe('getVariableTypeSelectOptions', () => {
       config.featureToggles.groupByVariable = false;
     });
 
-    it('should contain all editable variable types', () => {
+    it('should offer editable variable types except ad hoc filters', () => {
       const options = getVariableTypeSelectOptions();
       const editableVariables = getEditableVariables();
-      expect(options).toHaveLength(Object.keys(editableVariables).length);
+      const selectableOrder = EDITABLE_VARIABLES_SELECT_ORDER.filter((type) => type !== 'adhoc');
+      expect(options).toHaveLength(selectableOrder.length);
+      expect(options.map((option) => option.value)).toEqual(selectableOrder);
 
       EDITABLE_VARIABLES_SELECT_ORDER.forEach((type) => {
         expect(editableVariables).toHaveProperty(type);
       });
     });
 
-    it('should return an array of selectable values for editable variable types', () => {
+    it('should return selectable values for variable types except ad hoc filters', () => {
       const editableVariables = getEditableVariables();
       const options = getVariableTypeSelectOptions();
-      expect(options).toHaveLength(9);
+      const selectableOrder = EDITABLE_VARIABLES_SELECT_ORDER.filter((type) => type !== 'adhoc');
+      expect(options).toHaveLength(selectableOrder.length);
 
       options.forEach((option, index) => {
-        const editableType = EDITABLE_VARIABLES_SELECT_ORDER[index];
+        const editableType = selectableOrder[index];
         const variableTypeConfig = editableVariables[editableType];
 
         expect(option.value).toBe(editableType);
@@ -163,23 +166,26 @@ describe('getVariableTypeSelectOptions', () => {
   });
 
   describe('when groupByVariable is disabled', () => {
-    it('should contain all editable variable types except groupby', () => {
+    it('should offer editable variable types except group by and ad hoc filters', () => {
       const editableVariables = getEditableVariables();
       const options = getVariableTypeSelectOptions();
-      expect(options).toHaveLength(Object.keys(editableVariables).length - 1);
+      const selectableOrder = EDITABLE_VARIABLES_SELECT_ORDER.filter((type) => type !== 'adhoc' && type !== 'groupby');
+      expect(options).toHaveLength(selectableOrder.length);
+      expect(options.map((option) => option.value)).toEqual(selectableOrder);
 
       EDITABLE_VARIABLES_SELECT_ORDER.forEach((type) => {
         expect(editableVariables).toHaveProperty(type);
       });
     });
 
-    it('should return an array of selectable values for editable variable types', () => {
+    it('should return selectable values for variable types except group by and ad hoc filters', () => {
       const editableVariables = getEditableVariables();
       const options = getVariableTypeSelectOptions();
-      expect(options).toHaveLength(8);
+      const selectableOrder = EDITABLE_VARIABLES_SELECT_ORDER.filter((type) => type !== 'adhoc' && type !== 'groupby');
+      expect(options).toHaveLength(selectableOrder.length);
 
       options.forEach((option, index) => {
-        const editableType = EDITABLE_VARIABLES_SELECT_ORDER[index];
+        const editableType = selectableOrder[index];
         const variableTypeConfig = editableVariables[editableType];
 
         expect(option.value).toBe(editableType);

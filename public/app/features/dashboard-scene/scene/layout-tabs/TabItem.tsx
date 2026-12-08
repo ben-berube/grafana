@@ -126,11 +126,7 @@ export class TabItem
       ) &&
       this.state.$variables
     ) {
-      return [
-        ...(config.featureToggles.dashboardUnifiedDrilldownControls ? [this.getFiltersSet()] : []),
-        this.state.$variables,
-        ...layoutChildren,
-      ];
+      return [this.getFiltersSet(), this.state.$variables, ...layoutChildren];
     }
     return layoutChildren;
   }

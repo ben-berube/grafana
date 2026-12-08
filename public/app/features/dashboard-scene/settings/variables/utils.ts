@@ -169,7 +169,8 @@ export function getVariableTypeSelectOptions(): Array<SelectableValue<EditableVa
     if (!config.featureToggles.groupByVariable && option.value === 'groupby') {
       return false;
     }
-    if (config.featureToggles.dashboardUnifiedDrilldownControls && option.value === 'adhoc') {
+    if (option.value === 'adhoc') {
+      // Dashboards add filters from the dedicated Filter and Group by control.
       return false;
     }
 

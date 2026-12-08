@@ -1,13 +1,13 @@
 import { test, expect } from '@grafana/plugin-e2e';
 
-import { flows, type Variable } from './utils';
+import { Controls, Sidebar } from './page-objects';
+import { type Variable } from './utils';
 
 test.use({
   featureToggles: {
     dashboardNewLayouts: true,
     dashboardUndoRedo: true,
     groupByVariable: true,
-    dashboardUnifiedDrilldownControls: false,
   },
 });
 
@@ -31,7 +31,26 @@ test.describe(
         label: 'VariableUnderTest',
       };
 
-      await flows.addNewGenericVariable(page, dashboardPage, selectors, variable);
+      const controls = new Controls(page, dashboardPage, selectors);
+      const sidebar = new Sidebar(page, dashboardPage, selectors);
+      await controls.enterEditMode();
+      await sidebar.toolbar.clickButton('Add');
+      await page.getByRole('button', { name: 'Filter and Group by' }).click();
+      // New variable creation schedules a delayed autofocus to the name input.
+      await page.waitForTimeout(250);
+
+      const variableNameInput = dashboardPage.getByGrafanaSelector(
+        selectors.components.PanelEditor.ElementEditPane.variableNameInput
+      );
+      await variableNameInput.click();
+      await variableNameInput.fill(variable.name);
+      await variableNameInput.blur();
+      const variableLabelInput = dashboardPage.getByGrafanaSelector(
+        selectors.components.PanelEditor.ElementEditPane.variableLabelInput
+      );
+      await variableLabelInput.click();
+      await variableLabelInput.fill(variable.label!);
+      await variableLabelInput.blur();
 
       // Select datasource for the ad hoc variable
       const dataSource = 'gdev-loki';

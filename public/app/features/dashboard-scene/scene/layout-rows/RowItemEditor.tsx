@@ -124,13 +124,7 @@ export function useEditOptions(this: RowItem, isNewElement: boolean): OptionsPan
   }, [model]);
 
   const editOptions = sectionVariablesEnabled
-    ? [
-        rowCategory,
-        ...(config.featureToggles.dashboardUnifiedDrilldownControls ? [sectionFiltersCategory] : []),
-        sectionVariablesCategory,
-        ...layoutCategory,
-        repeatCategory,
-      ]
+    ? [rowCategory, sectionFiltersCategory, sectionVariablesCategory, ...layoutCategory, repeatCategory]
     : [rowCategory, ...layoutCategory, repeatCategory];
 
   const conditionalRenderingCategory = useMemo(

@@ -251,9 +251,7 @@ export function sceneVariablesSetToVariables(
         ],
         defaultKeys: variable.state.defaultKeys,
         ...(variable.state.allowCustomValue !== undefined && { allowCustomValue: variable.state.allowCustomValue }),
-        enableGroupBy: config.featureToggles.dashboardUnifiedDrilldownControls
-          ? (variable.state.enableGroupBy ?? false)
-          : false,
+        enableGroupBy: variable.state.enableGroupBy ?? false,
       };
       variables.push(adhocVariable);
     } else if (sceneUtils.isSwitchVariable(variable)) {
@@ -600,9 +598,7 @@ export function sceneVariablesSetToSchemaV2Variables(
           ],
           defaultKeys: variable.state.defaultKeys || [],
           allowCustomValue: variable.state.allowCustomValue ?? true,
-          enableGroupBy: config.featureToggles.dashboardUnifiedDrilldownControls
-            ? (variable.state.enableGroupBy ?? false)
-            : false,
+          enableGroupBy: variable.state.enableGroupBy ?? false,
         },
       };
       variables.push(adhocVariable);

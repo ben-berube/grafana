@@ -1,7 +1,6 @@
 import { type ReactNode, useId, useMemo } from 'react';
 
 import { t, Trans } from '@grafana/i18n';
-import { config } from '@grafana/runtime';
 import { type SceneObject, SceneVariableSet, sceneUtils } from '@grafana/scenes';
 import { Button } from '@grafana/ui';
 import { OptionsPaneCategoryDescriptor } from 'app/features/dashboard/components/PanelEditor/OptionsPaneCategoryDescriptor';
@@ -104,7 +103,7 @@ export class DashboardEditableElement implements EditableDashboardElement {
       return body.getOutlineChildren();
     }
     return [
-      ...(config.featureToggles.dashboardUnifiedDrilldownControls ? [this.getFiltersSet()] : []),
+      this.getFiltersSet(),
       $variables,
       dashboardSceneGraph.getDataLayers(this.dashboard),
       this.getLinksSet(),
@@ -135,10 +134,6 @@ function useFiltersCategory(dashboard: DashboardScene): OptionsPaneCategoryDescr
   const addFilterButtonId = useId();
 
   return useMemo(() => {
-    if (!config.featureToggles.dashboardUnifiedDrilldownControls) {
-      return [];
-    }
-
     const category = new OptionsPaneCategoryDescriptor({
       title: t('dashboard-scene.use-filters-category.category.title.filters', 'Filters'),
       id: 'dashboard-filters',
@@ -183,9 +178,7 @@ function useVariablesCategory(dashboard: DashboardScene): OptionsPaneCategoryDes
     });
 
     if ($variables instanceof SceneVariableSet && $variables.state.variables.length) {
-      const hasVariables = config.featureToggles.dashboardUnifiedDrilldownControls
-        ? $variables.state.variables.some((v) => !sceneUtils.isAdHocVariable(v))
-        : true;
+      const hasVariables = $variables.state.variables.some((v) => !sceneUtils.isAdHocVariable(v));
 
       if (hasVariables) {
         category.addItem(
