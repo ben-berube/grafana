@@ -1,7 +1,6 @@
 import { Navigate } from 'react-router-dom-v5-compat';
 
 import { t } from '@grafana/i18n';
-import { config } from '@grafana/runtime';
 import { useGetMuteTiming } from 'app/features/alerting/unified/components/mute-timings/useMuteTimings';
 import { useURLSearchParams } from 'app/features/alerting/unified/hooks/useURLSearchParams';
 import { K8sAnnotations } from 'app/features/alerting/unified/utils/k8s/constants';
@@ -47,8 +46,7 @@ const EditTimingRoute = () => {
 
 function EditMuteTimingPage() {
   const { navId } = useTimeIntervalsNav();
-  const useV2Nav = config.featureToggles.alertingNavigationV2;
-  const parentUrl = getTimeIntervalParentUrl(useV2Nav);
+  const parentUrl = getTimeIntervalParentUrl();
 
   return (
     <AlertmanagerPageWrapper

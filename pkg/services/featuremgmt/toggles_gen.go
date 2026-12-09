@@ -351,10 +351,6 @@ const (
 	// Enables custom dashboard templates for enterprise
 	FlagGrafanaCustomDashboardTemplates = "grafana.customDashboardTemplates"
 
-	// FlagAlertingNavigationV2
-	// Enables the new Alerting navigation structure with improved menu grouping
-	FlagAlertingNavigationV2 = "alertingNavigationV2"
-
 	// FlagAlertingDisableSendAlertsExternal
 	// Disables the ability to send alerts to an external Alertmanager datasource.
 	FlagAlertingDisableSendAlertsExternal = "alertingDisableSendAlertsExternal"
@@ -925,10 +921,6 @@ const (
 	// FlagGrafanaMeticulousAIMode
 	// Controls the Meticulous AI session recorder. One of "off", "on-prod-env" (recorder enabled, production-environment behaviour), or "on-dev-env" (recorder enabled, high-volume/development behaviour).
 	FlagGrafanaMeticulousAIMode = "grafana.meticulousAIMode"
-
-	// FlagDatasourcesUseNewStackInfoToSettingsCache
-	// Use the new cache for datasource.StackInfoToSettings, backend flag
-	FlagDatasourcesUseNewStackInfoToSettingsCache = "datasources.useNewStackInfoToSettingsCache"
 
 	// FlagPreferencesRerouteLegacyAPIs
 	// Use K8s client implementation for legacy preferences API

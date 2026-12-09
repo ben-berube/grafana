@@ -1,5 +1,4 @@
 import { t } from '@grafana/i18n';
-import { config } from '@grafana/runtime';
 
 import { useTemplatesNav } from '../../navigation/useNotificationConfigNav';
 import { useAlertmanager } from '../../state/AlertmanagerContext';
@@ -10,8 +9,7 @@ import { TemplateForm } from '../receivers/TemplateForm';
 
 function NewMessageTemplatePage() {
   const { navId } = useTemplatesNav();
-  const useV2Nav = config.featureToggles.alertingNavigationV2;
-  const parentUrl = getTemplateParentUrl(useV2Nav);
+  const parentUrl = getTemplateParentUrl();
 
   return (
     <AlertmanagerPageWrapper

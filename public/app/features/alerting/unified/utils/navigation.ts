@@ -11,21 +11,12 @@ import { stringifyIdentifier } from './rule-id';
 import { type RelativeUrl, createRelativeUrl } from './url';
 
 /**
- * Tab values for contact points page - duplicated here to avoid circular dependency
- * with ContactPoints.tsx which has a heavy import chain
- */
-const ContactPointsTab = {
-  NotificationTemplates: 'templates',
-} as const;
-
-/**
  * Navigation IDs used for Alerting pages
  */
 export const NAV_IDS = {
   ALERT_ACTIVITY: 'alert-activity',
   NOTIFICATION_CONFIG: 'notification-config',
   RECEIVERS: 'receivers',
-  ROUTES: 'am-routes',
 } as const;
 
 /**
@@ -41,28 +32,14 @@ export const ALERTING_PATHS: Record<string, RelativeUrl> = {
   ALERTS_ACTIVITY: '/alerting/alerts',
 };
 
-/**
- * Returns the parent URL for template pages based on navigation mode.
- * V2 nav uses the dedicated templates page, legacy nav uses contact points with tab parameter.
- */
-export function getTemplateParentUrl(useV2Nav: boolean | undefined): string {
-  return useV2Nav
-    ? ALERTING_PATHS.TEMPLATES
-    : createRelativeUrl(ALERTING_PATHS.NOTIFICATIONS, {
-        tab: ContactPointsTab.NotificationTemplates,
-      });
+/** Parent URL for template pages. Templates have their own page under notification configuration. */
+export function getTemplateParentUrl(): string {
+  return ALERTING_PATHS.TEMPLATES;
 }
 
-/**
- * Returns the parent URL for time interval pages based on navigation mode.
- * V2 nav uses the dedicated time intervals page, legacy nav uses routes with tab parameter.
- */
-export function getTimeIntervalParentUrl(useV2Nav: boolean | undefined): string {
-  return useV2Nav
-    ? ALERTING_PATHS.TIME_INTERVALS
-    : createRelativeUrl(ALERTING_PATHS.ROUTES, {
-        tab: 'time_intervals',
-      });
+/** Parent URL for time interval pages. Time intervals have their own page under notification configuration. */
+export function getTimeIntervalParentUrl(): string {
+  return ALERTING_PATHS.TIME_INTERVALS;
 }
 
 type QueryParams = ConstructorParameters<typeof URLSearchParams>[0];

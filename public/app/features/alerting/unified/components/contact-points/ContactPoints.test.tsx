@@ -21,6 +21,7 @@ import { DataSourceType, GRAFANA_RULES_SOURCE_NAME } from '../../utils/datasourc
 
 import { ContactPoint } from './ContactPoint';
 import { ContactPointsPageContents } from './ContactPoints';
+import { NotificationTemplates } from './NotificationTemplates';
 import { RECEIVER_META_KEY } from './constants';
 import setupMimirFlavoredServer from './mocks/mimirFlavoredServer';
 import setupVanillaAlertmanagerFlavoredServer, {
@@ -134,55 +135,33 @@ describe('contact points', () => {
       ]);
     });
 
-    describe('tabs behaviour', () => {
-      test('loads contact points tab', async () => {
-        renderWithProvider(<ContactPointsPageContents />, { initialEntries: ['/?tab=contact_points'] });
-
-        expect(await screen.findByText(/new contact point/i)).toBeInTheDocument();
-      });
-
-      test('loads templates tab', async () => {
+    describe('page contents', () => {
+      test('shows contact points and does not embed notification templates', async () => {
         renderWithProvider(<ContactPointsPageContents />, { initialEntries: ['/?tab=templates'] });
 
-        expect(await screen.findByText(/new notification template/i)).toBeInTheDocument();
-      });
-
-      test('defaults to contact points tab with invalid query param', async () => {
-        renderWithProvider(<ContactPointsPageContents />, { initialEntries: ['/?tab=foo_bar'] });
-
         expect(await screen.findByText(/new contact point/i)).toBeInTheDocument();
+        expect(screen.queryByRole('tab', { name: 'Notification Templates' })).not.toBeInTheDocument();
+        expect(screen.queryByText(/new notification template/i)).not.toBeInTheDocument();
       });
 
-      test('defaults to contact points tab with no query param', async () => {
+      test('shows contact points with no query param', async () => {
         renderWithProvider(<ContactPointsPageContents />);
 
         expect(await screen.findByText(/new contact point/i)).toBeInTheDocument();
       });
 
-      test('defaults to contact points tab if user has only read permission', async () => {
+      test('shows contact points if user has only read permission', async () => {
         grantUserPermissions([AccessControlAction.AlertingReceiversRead]);
         renderWithProvider(<ContactPointsPageContents />);
 
         expect(await screen.findByText(/new contact point/i)).toBeInTheDocument();
       });
 
-      test('defaults to contact points tab if user has only create permission', async () => {
+      test('shows contact points if user has only create permission', async () => {
         grantUserPermissions([AccessControlAction.AlertingReceiversCreate]);
         renderWithProvider(<ContactPointsPageContents />);
 
         expect(await screen.findByText(/new contact point/i)).toBeInTheDocument();
-      });
-    });
-
-    describe('templates tab', () => {
-      it('does not show a warning for a "misconfigured" template', async () => {
-        renderWithProvider(
-          <ContactPointsPageContents />,
-          { initialEntries: ['/?tab=templates'] },
-          { alertmanagerSourceName: GRAFANA_RULES_SOURCE_NAME }
-        );
-        await screen.findByText(/create notification templates/i);
-        expect(screen.queryByText(/^misconfigured$/i)).not.toBeInTheDocument();
       });
     });
 
@@ -247,7 +226,7 @@ describe('contact points', () => {
     it('should disable certain actions if the user has no write permissions', async () => {
       grantUserPermissions([AccessControlAction.AlertingNotificationsRead]);
 
-      const { user } = renderWithProvider(<ContactPointsPageContents />);
+      renderWithProvider(<ContactPointsPageContents />);
 
       // wait for loading to be done
       await waitForElementToBeRemoved(screen.queryByText('Loading...'));
@@ -263,10 +242,7 @@ describe('contact points', () => {
       const viewButtons = screen.getAllByRole('link', { name: /^view$/i });
       expect(viewButtons).toHaveLength(2);
 
-      // check buttons in Notification Templates
-      const notificationTemplatesTab = screen.getByRole('tab', { name: 'Notification Templates' });
-      await user.click(notificationTemplatesTab);
-      expect(screen.getByRole('link', { name: 'New notification template' })).toHaveAttribute('aria-disabled', 'true');
+      expect(screen.queryByRole('tab', { name: 'Notification Templates' })).not.toBeInTheDocument();
     });
 
     it('allows deleting when not disabled', async () => {
@@ -439,15 +415,10 @@ describe('contact points', () => {
       });
     });
 
-    describe('templates tab', () => {
-      it('shows a warning when a template is misconfigured', async () => {
-        renderWithProvider(
-          <ContactPointsPageContents />,
-          { initialEntries: ['/?tab=templates'] },
-          { alertmanagerSourceName: MIMIR_DATASOURCE_UID }
-        );
-        expect((await screen.findAllByText(/^misconfigured$/i))[0]).toBeInTheDocument();
-      });
+    it('shows a misconfigured badge for an external alertmanager template', async () => {
+      renderWithProvider(<NotificationTemplates />, undefined, { alertmanagerSourceName: MIMIR_DATASOURCE_UID });
+
+      expect((await screen.findAllByText(/^misconfigured$/i))[0]).toBeInTheDocument();
     });
   });
 
@@ -461,7 +432,7 @@ describe('contact points', () => {
     });
 
     it("should not allow any editing because it's not supported", async () => {
-      const { user } = renderWithProvider(<ContactPointsPageContents />, undefined, {
+      renderWithProvider(<ContactPointsPageContents />, undefined, {
         alertmanagerSourceName: alertManager.name,
       });
 
@@ -473,11 +444,7 @@ describe('contact points', () => {
       const viewButton = screen.getByRole('link', { name: /^view$/i });
       expect(viewButton).toBeInTheDocument();
       expect(viewButton).toBeEnabled();
-
-      // check buttons in Notification Templates
-      const notificationTemplatesTab = screen.getByRole('tab', { name: 'Notification Templates' });
-      await user.click(notificationTemplatesTab);
-      expect(screen.queryByRole('link', { name: 'New notification template' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('tab', { name: 'Notification Templates' })).not.toBeInTheDocument();
     });
   });
 

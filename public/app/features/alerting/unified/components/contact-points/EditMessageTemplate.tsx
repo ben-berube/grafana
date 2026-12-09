@@ -1,7 +1,6 @@
 import { useParams } from 'react-router-dom-v5-compat';
 
 import { t } from '@grafana/i18n';
-import { config } from '@grafana/runtime';
 import { Alert, LoadingPlaceholder } from '@grafana/ui';
 import { EntityNotFound } from 'app/core/components/PageNotFound/EntityNotFound';
 
@@ -63,8 +62,7 @@ const EditMessageTemplateComponent = () => {
 
 function EditMessageTemplate() {
   const { navId } = useTemplatesNav();
-  const useV2Nav = config.featureToggles.alertingNavigationV2;
-  const parentUrl = getTemplateParentUrl(useV2Nav);
+  const parentUrl = getTemplateParentUrl();
 
   return (
     <AlertmanagerPageWrapper
