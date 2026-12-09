@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	ac "github.com/grafana/grafana/pkg/services/accesscontrol"
 	"github.com/grafana/grafana/pkg/services/accesscontrol/acimpl"
 	contextmodel "github.com/grafana/grafana/pkg/services/contexthandler/model"
 	"github.com/grafana/grafana/pkg/services/dashboards"
@@ -195,5 +196,81 @@ func TestBuildDashboardNavLinks(t *testing.T) {
 		navLinks := service.buildDashboardNavLinks(reqCtx)
 
 		require.False(t, hasPlaylistLink(navLinks), "expected unauthenticated user to not see the Playlists nav link")
+	})
+}
+
+func TestBuildAlertNavLinks(t *testing.T) {
+	alertingPermissions := map[string][]string{
+		ac.ActionAlertingRuleRead:          {},
+		ac.ActionAlertingRuleCreate:        {},
+		ac.ActionAlertingInstanceRead:      {},
+		ac.ActionAlertingSilencesRead:      {},
+		ac.ActionAlertingNotificationsRead: {},
+	}
+
+	newReqCtx := func(role org.RoleType) *contextmodel.ReqContext {
+		httpReq, _ := http.NewRequest(http.MethodGet, "", nil)
+		return &contextmodel.ReqContext{
+			SignedInUser: &user.SignedInUser{
+				OrgID:   1,
+				OrgRole: role,
+				Permissions: map[int64]map[string][]string{
+					1: alertingPermissions,
+				},
+			},
+			IsSignedIn: true,
+			Context:    &web.Context{Req: httpReq},
+		}
+	}
+
+	childIDs := func(link *navtree.NavLink) []string {
+		if link == nil {
+			return nil
+		}
+		ids := make([]string, 0, len(link.Children))
+		for _, child := range link.Children {
+			ids = append(ids, child.Id)
+		}
+		return ids
+	}
+
+	newService := func(features ...any) ServiceImpl {
+		toggles := featuremgmt.WithFeatures(features...)
+		return ServiceImpl{
+			cfg:           setting.NewCfg(),
+			accessControl: acimpl.ProvideAccessControl(toggles),
+			features:      toggles,
+		}
+	}
+
+	t.Run("groups alert activity under one item when triage is enabled", func(t *testing.T) {
+		service := newService(
+			featuremgmt.FlagAlertingTriage,
+			featuremgmt.FlagAlertRuleRestore,
+			featuremgmt.FlagAlertingRuleRecoverDeleted,
+		)
+		link := service.buildAlertNavLinks(newReqCtx(org.RoleAdmin))
+
+		require.Equal(t, []string{
+			"alert-activity",
+			"alert-rules",
+			"notification-config",
+			"silences",
+			"alerting-admin",
+			"alert",
+		}, childIDs(link))
+	})
+
+	t.Run("keeps alert groups standalone when triage is disabled", func(t *testing.T) {
+		service := newService()
+		link := service.buildAlertNavLinks(newReqCtx(org.RoleViewer))
+
+		require.Equal(t, []string{
+			"alert-rules",
+			"notification-config",
+			"silences",
+			"groups",
+			"alert",
+		}, childIDs(link))
 	})
 }

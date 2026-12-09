@@ -2,40 +2,27 @@ import { useLocation } from 'react-router-dom-v5-compat';
 
 import { type NavModelItem } from '@grafana/data';
 import { t } from '@grafana/i18n';
-import { config } from '@grafana/runtime';
 import { useSelector } from 'app/types/store';
 
 import { shouldAllowRecoveringDeletedRules } from '../featureToggles';
 
 /**
- * Returns the correct navId for alerting pages based on the alertingNavigationV2 feature toggle.
+ * Returns the navId for the Alert rules navigation.
  * Use this for pages that need to reference the Alert rules navigation.
  */
 export function getAlertRulesNavId(): string {
-  return config.featureToggles.alertingNavigationV2 ? 'alert-rules' : 'alert-list';
+  return 'alert-rules';
 }
 
 export function useAlertRulesNav() {
   const location = useLocation();
   const navIndex = useSelector((state) => state.navIndex);
 
-  // Check if V2 navigation is enabled
-  const useV2Nav = config.featureToggles.alertingNavigationV2;
-
-  if (!useV2Nav) {
-    // Legacy navigation: return simple navId
-    return {
-      navId: 'alert-list',
-    };
-  }
-
-  // V2 Navigation: Create tabs structure
   const alertRulesNav = navIndex['alert-rules'];
 
   if (!alertRulesNav) {
-    // Fallback to legacy if nav item doesn't exist
     return {
-      navId: 'alert-list',
+      navId: 'alert-rules',
     };
   }
 

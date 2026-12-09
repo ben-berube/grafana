@@ -659,15 +659,13 @@ describe('alertingMultiplePolicies Feature Flag', () => {
   });
 });
 
-describe('alertingNavigationV2 respects alertingMultiplePolicies', () => {
+describe('notification policies respect alertingMultiplePolicies', () => {
   beforeAll(() => {
     setupDataSources(...Object.values(dataSources));
     grantUserPermissions([AccessControlAction.AlertingNotificationsExternalRead, ...PERMISSIONS_NOTIFICATION_POLICIES]);
   });
 
   describe('when alertingMultiplePolicies is undefined', () => {
-    testWithFeatureToggles({ enable: ['alertingNavigationV2'] });
-
     it('Should render PoliciesTree', async () => {
       renderNotificationPolicies();
       await getRootRoute();
@@ -677,7 +675,7 @@ describe('alertingNavigationV2 respects alertingMultiplePolicies', () => {
   });
 
   describe('when alertingMultiplePolicies is disabled', () => {
-    testWithFeatureToggles({ enable: ['alertingNavigationV2'], disable: ['alertingMultiplePolicies'] });
+    testWithFeatureToggles({ disable: ['alertingMultiplePolicies'] });
 
     it('Should render PoliciesTree', async () => {
       renderNotificationPolicies();
@@ -688,7 +686,7 @@ describe('alertingNavigationV2 respects alertingMultiplePolicies', () => {
   });
 
   describe('when alertingMultiplePolicies is enabled', () => {
-    testWithFeatureToggles({ enable: ['alertingNavigationV2', 'alertingMultiplePolicies'] });
+    testWithFeatureToggles({ enable: ['alertingMultiplePolicies'] });
 
     it('Should render MultiplePoliciesView', async () => {
       render(
