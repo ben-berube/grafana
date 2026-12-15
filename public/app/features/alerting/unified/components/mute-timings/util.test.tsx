@@ -1,3 +1,5 @@
+import { render } from '@testing-library/react';
+
 import { type MuteTimeInterval } from 'app/plugins/datasource/alertmanager/types';
 
 import { renderTimeIntervals } from './util';
@@ -9,7 +11,8 @@ describe('renderTimeIntervals', () => {
       time_intervals: [],
     };
 
-    expect(renderTimeIntervals(muteTiming)).toMatchSnapshot();
+    const { container } = render(renderTimeIntervals(muteTiming));
+    expect(container).toMatchSnapshot();
   });
 
   it('should render time interval with time range', () => {
@@ -31,7 +34,8 @@ describe('renderTimeIntervals', () => {
       ],
     };
 
-    expect(renderTimeIntervals(muteTiming)).toMatchSnapshot();
+    const { container } = render(renderTimeIntervals(muteTiming));
+    expect(container).toMatchSnapshot();
   });
 
   it('should render time interval with weekdays', () => {
@@ -44,7 +48,8 @@ describe('renderTimeIntervals', () => {
       ],
     };
 
-    expect(renderTimeIntervals(muteTiming)).toMatchSnapshot();
+    const { container } = render(renderTimeIntervals(muteTiming));
+    expect(container).toMatchSnapshot();
   });
 
   it('should render time interval with kitchen sink', () => {
@@ -71,6 +76,7 @@ describe('renderTimeIntervals', () => {
       time_intervals: [interval, interval],
     };
 
-    expect(renderTimeIntervals(muteTiming)).toMatchSnapshot();
+    const { container } = render(renderTimeIntervals(muteTiming));
+    expect(container).toMatchSnapshot();
   });
 });
