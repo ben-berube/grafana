@@ -1,4 +1,4 @@
-import { type Locator, type Page } from '@playwright/test';
+import { type APIRequestContext, type APIResponse, type Locator, type Page } from '@playwright/test';
 
 import { expect } from '../fixtures/console-budget';
 
@@ -84,4 +84,23 @@ export async function enableFeatureToggles(page: Page, featureToggles: Record<st
     };
     apply();
   }, featureToggles);
+}
+
+/**
+ * The E2E server runs SQLite with very few connections, so concurrent workers occasionally get a transient
+ * 5xx from write endpoints. Setup writes are retried; the final response is asserted with its body for diagnosis.
+ */
+export async function postWithRetry(
+  request: APIRequestContext,
+  url: string,
+  data: unknown,
+  attempts = 4
+): Promise<APIResponse> {
+  let response = await request.post(url, { data });
+  for (let attempt = 1; attempt < attempts && response.status() >= 500; attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, 500 * attempt));
+    response = await request.post(url, { data });
+  }
+  expect(response.ok(), `POST ${url} -> ${response.status()} ${await response.text()}`).toBeTruthy();
+  return response;
 }

@@ -2,7 +2,7 @@ import { type APIRequestContext, type Page } from '@playwright/test';
 
 import { expect, test } from '../fixtures/console-budget';
 
-import { OPEN_PALETTE_SHORTCUT, TRUSTED_TYPES_WORKER_NOISE } from './helpers';
+import { OPEN_PALETTE_SHORTCUT, TRUSTED_TYPES_WORKER_NOISE, postWithRetry } from './helpers';
 
 /**
  * Baselines are written on React 18 (`--update-snapshots`) into `REACT19_VISUAL_BASELINE_DIR`
@@ -22,7 +22,7 @@ const SCREENSHOT_OPTIONS = {
 // dashboardNewLayouts renders UnconfiguredPanel and the query editor sidebar; both are worker-scoped options.
 test.use({
   viewport: { width: 1280, height: 800 },
-  reducedMotion: 'reduce',
+  contextOptions: { reducedMotion: 'reduce' },
   featureToggles: { dashboardNewLayouts: true, sqlExpressions: true },
   openFeature: { flags: { queryEditorNext: true } },
 });
@@ -38,14 +38,15 @@ function csvPanel(id: number, type: string, title: string, gridPos: { x: number;
   };
 }
 
+function randomId() {
+  return Math.random().toString(36).slice(2, 8);
+}
+
 async function createDashboard(request: APIRequestContext, title: string, panels: unknown[]) {
-  const response = await request.post('/api/dashboards/db', {
-    data: {
-      overwrite: true,
-      dashboard: { title, schemaVersion: 41, time: { from: PINNED_TIME.from, to: PINNED_TIME.to }, panels },
-    },
+  const response = await postWithRetry(request, '/api/dashboards/db', {
+    overwrite: true,
+    dashboard: { title, schemaVersion: 41, time: { from: PINNED_TIME.from, to: PINNED_TIME.to }, panels },
   });
-  expect(response.ok()).toBeTruthy();
   return (await response.json()) as { uid: string };
 }
 
@@ -83,7 +84,7 @@ test.describe('React 19 parity: targeted visual parity', { tag: ['@react19-parit
 
     for (const theme of THEMES) {
       test(`CSV table, stat and text panels (${theme})`, async ({ gotoDashboardPage, selectors, request, page }) => {
-        const dashboard = await createDashboard(request, `r19-visual-static-${theme}`, [
+        const dashboard = await createDashboard(request, `r19-visual-static-${theme}-${randomId()}`, [
           csvPanel(1, 'table', 'CSV table', { x: 0, y: 0 }, 'host,cpu,mem\nalpha,10,64\nbeta,20,48\ngamma,30,32'),
           csvPanel(2, 'stat', 'CSV stat', { x: 12, y: 0 }, 'cpu\n42'),
           {
@@ -119,16 +120,28 @@ test.describe('React 19 parity: targeted visual parity', { tag: ['@react19-parit
   });
 
   test.describe('Alert list panel', () => {
-    const GROUP = 'r19-visual';
-    const FOLDER_TITLE = 'r19-visual-alerts';
+    // Rule, group and folder names carry the worker index so concurrent workers never collide; the index is
+    // normalized to a constant before the screenshot because it has the same width for every worker below 10.
+    let workerTag = '';
+    let GROUP = '';
+    let FOLDER_TITLE = '';
+    let FIRING_RULE = '';
+    let PENDING_RULE = '';
     let folderUid = '';
     let dashboardUid = '';
 
-    test.beforeAll(async ({ request }) => {
+    test.beforeAll(async ({ request }, testInfo) => {
       test.setTimeout(120_000);
+      workerTag = `p${testInfo.parallelIndex}`;
+      GROUP = `r19-visual-${workerTag}`;
+      FOLDER_TITLE = `r19-visual-alerts-${workerTag}`;
+      FIRING_RULE = `r19-visual-firing-${workerTag}`;
+      PENDING_RULE = `r19-visual-pending-${workerTag}`;
 
-      const folder = await request.post('/api/folders', { data: { title: FOLDER_TITLE, uid: 'r19visualalerts' } });
-      expect(folder.ok()).toBeTruthy();
+      const folder = await postWithRetry(request, '/api/folders', {
+        title: FOLDER_TITLE,
+        uid: `r19visualalerts${workerTag}`,
+      });
       folderUid = ((await folder.json()) as { uid: string }).uid;
 
       const dsResponse = await request.get('/api/datasources/name/gdev-testdata');
@@ -185,7 +198,7 @@ test.describe('React 19 parity: targeted visual parity', { tag: ['@react19-parit
         data: {
           title: GROUP,
           interval: 10,
-          rules: [rule('r19-visual-firing', '0s'), rule('r19-visual-pending', '1h')],
+          rules: [rule(FIRING_RULE, '0s'), rule(PENDING_RULE, '1h')],
         },
       });
       expect(group.ok(), await group.text()).toBeTruthy();
@@ -205,9 +218,9 @@ test.describe('React 19 parity: targeted visual parity', { tag: ['@react19-parit
           },
           { timeout: 90_000, intervals: [2000] }
         )
-        .toBe('r19-visual-firing:firing,r19-visual-pending:pending');
+        .toBe([`${FIRING_RULE}:firing`, `${PENDING_RULE}:pending`].sort().join(','));
 
-      const dashboard = await createDashboard(request, 'r19-visual-alertlist', [
+      const dashboard = await createDashboard(request, `r19-visual-alertlist-${workerTag}`, [
         {
           id: 6,
           type: 'alertlist',
@@ -250,8 +263,8 @@ test.describe('React 19 parity: targeted visual parity', { tag: ['@react19-parit
         await waitForPanelsSettled(page);
 
         const panel = dashboardPage.getByGrafanaSelector(selectors.components.Panels.Panel.title('Alert list'));
-        await expect(panel.getByText('r19-visual-firing').first()).toBeVisible();
-        await expect(panel.getByText('r19-visual-pending').first()).toBeVisible();
+        await expect(panel.getByText(FIRING_RULE).first()).toBeVisible();
+        await expect(panel.getByText(PENDING_RULE).first()).toBeVisible();
 
         // Evaluation timestamps and "for <duration>" labels depend on when the rule first fired, and they change
         // how the Created column wraps, so they are normalized instead of masked.
@@ -260,7 +273,8 @@ test.describe('React 19 parity: targeted visual parity', { tag: ['@react19-parit
           for (let node = walker.nextNode(); node; node = walker.nextNode()) {
             node.textContent = (node.textContent ?? '')
               .replace(/\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}/g, '2024-06-05 10:00:00')
-              .replace(/^\s*(\d+[smhd]\s*)+$/, '10s');
+              .replace(/^\s*(\d+[smhd]\s*)+$/, '10s')
+              .replace(/-p\d+\b/g, '-p0');
           }
         });
 
@@ -273,7 +287,7 @@ test.describe('React 19 parity: targeted visual parity', { tag: ['@react19-parit
     let panelEditDashboardUid = '';
 
     test.beforeAll(async ({ request }) => {
-      const dashboard = await createDashboard(request, 'r19-visual-panel-edit', [
+      const dashboard = await createDashboard(request, `r19-visual-panel-edit-${randomId()}`, [
         csvPanel(1, 'table', 'CSV table', { x: 0, y: 0 }, 'host,cpu\nalpha,10\nbeta,20'),
       ]);
       panelEditDashboardUid = dashboard.uid;
@@ -286,10 +300,7 @@ test.describe('React 19 parity: targeted visual parity', { tag: ['@react19-parit
     });
 
     test('ConfirmModal delete dialog', async ({ page, request, selectors }) => {
-      const folder = await request.post('/api/folders', {
-        data: { title: 'r19-visual-confirm-folder', uid: 'r19visconfirm' },
-      });
-      expect(folder.ok()).toBeTruthy();
+      const folder = await postWithRetry(request, '/api/folders', { title: `r19-visual-confirm-${randomId()}` });
       const { uid } = (await folder.json()) as { uid: string };
 
       try {
@@ -348,7 +359,10 @@ test.describe('React 19 parity: targeted visual parity', { tag: ['@react19-parit
       await waitForPanelsSettled(page);
       await page.mouse.move(0, 0);
 
-      await expect(page).toHaveScreenshot('panel-edit-next-csv.png', SCREENSHOT_OPTIONS);
+      await expect(page).toHaveScreenshot('panel-edit-next-csv.png', {
+        ...SCREENSHOT_OPTIONS,
+        mask: [page.getByRole('navigation', { name: 'Breadcrumbs' })],
+      });
     });
   });
 });

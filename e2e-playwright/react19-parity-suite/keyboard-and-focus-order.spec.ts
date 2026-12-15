@@ -219,11 +219,8 @@ test.describe('React 19 parity: keyboard interactions', { tag: ['@react19-parity
     })) {
       expect(idx, `${label} is reachable by Tab`).toBeGreaterThan(-1);
     }
-    expect([skipLink, undock, closeMenu, firstNavSection, lastNavSection, search, newMenu, help, profile]).toEqual(
-      [skipLink, undock, closeMenu, firstNavSection, lastNavSection, search, newMenu, help, profile].toSorted(
-        (a, b) => a - b
-      )
-    );
+    const orderedStops = [skipLink, undock, closeMenu, firstNavSection, lastNavSection, search, newMenu, help, profile];
+    expect(orderedStops).toEqual([...orderedStops].sort((a, b) => a - b));
     // Tab continues into the main content after the top bar.
     await page.keyboard.press('Tab');
     const afterProfile = await page.evaluate(() =>

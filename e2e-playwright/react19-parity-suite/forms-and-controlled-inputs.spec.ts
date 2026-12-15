@@ -1,10 +1,18 @@
-import { type APIRequestContext } from '@playwright/test';
+import { type APIRequestContext, type PlaywrightWorkerArgs } from '@playwright/test';
 
 import { expect, test } from '../fixtures/console-budget';
 
 import { TRUSTED_TYPES_WORKER_NOISE } from './helpers';
 
 const SUFFIX = Date.now().toString(36);
+
+/** The profile tests run unauthenticated as a throwaway user, so admin API calls need explicit credentials. */
+function adminRequest(playwright: PlaywrightWorkerArgs['playwright'], baseURL: string | undefined) {
+  return playwright.request.newContext({
+    baseURL,
+    extraHTTPHeaders: { Authorization: `Basic ${Buffer.from('admin:admin').toString('base64')}` },
+  });
+}
 
 async function apiJson<T>(
   request: APIRequestContext,
@@ -23,19 +31,39 @@ test.describe('React 19 parity: forms and controlled inputs', { tag: ['@react19-
   });
 
   test.describe('Profile', () => {
-    let originalUser: { name: string; email: string; login: string };
-    let originalPreferences: Record<string, unknown>;
+    // A dedicated user keeps profile and preference edits away from the shared admin session used by other workers.
+    test.use({ storageState: { cookies: [], origins: [] } });
 
-    test.beforeEach(async ({ request }) => {
-      originalUser = await apiJson(request, 'get', '/api/user');
-      originalPreferences = await apiJson(request, 'get', '/api/user/preferences');
+    const PASSWORD = 'r19-parity-password';
+    const userIds: number[] = [];
+    let user: { login: string; email: string };
+
+    test.beforeEach(async ({ playwright, baseURL, page, selectors }, testInfo) => {
+      const id = `${SUFFIX}-${testInfo.parallelIndex}-${testInfo.repeatEachIndex}-${testInfo.retry}`;
+      user = { login: `r19-profile-${id}`, email: `r19-profile-${id}@example.com` };
+      const admin = await adminRequest(playwright, baseURL);
+      const created = await apiJson<{ id: number }>(admin, 'post', '/api/admin/users', {
+        name: `R19 Profile ${id}`,
+        login: user.login,
+        email: user.email,
+        password: PASSWORD,
+      });
+      userIds.push(created.id);
+      await admin.dispose();
+
+      await page.goto('/login');
+      await page.getByTestId(selectors.pages.Login.username).fill(user.login);
+      await page.getByTestId(selectors.pages.Login.password).fill(PASSWORD);
+      await page.getByTestId(selectors.pages.Login.submit).click();
+      await expect(page.getByTestId(selectors.components.NavToolbar.commandPaletteTrigger)).toBeVisible();
     });
 
-    test.afterEach(async ({ request }) => {
-      await request.put('/api/user', {
-        data: { name: originalUser.name, email: originalUser.email, login: originalUser.login },
-      });
-      await request.put('/api/user/preferences', { data: originalPreferences });
+    test.afterEach(async ({ playwright, baseURL }) => {
+      const admin = await adminRequest(playwright, baseURL);
+      for (const id of userIds.splice(0)) {
+        await admin.delete(`/api/admin/users/${id}`);
+      }
+      await admin.dispose();
     });
 
     test('validates required fields, persists edits and keeps the form in sync after reload', async ({
@@ -43,19 +71,19 @@ test.describe('React 19 parity: forms and controlled inputs', { tag: ['@react19-
       selectors,
     }) => {
       await page.goto('/profile');
-      const name = page.getByTestId('edit-user-profile-name').or(page.locator('#edit-user-profile-name')).first();
+      const name = page.locator('#edit-user-profile-name');
       const email = page.locator('#edit-user-profile-email');
       const save = page.getByTestId(selectors.components.UserProfile.profileSaveButton);
 
       await expect(name).toBeVisible();
-      await expect(email).toHaveValue(/.+/);
+      await expect(email).toHaveValue(user.email);
 
       await email.fill('');
       await save.click();
       await expect(page.getByText('Email is required')).toBeVisible();
 
       const newName = `R19 Parity ${SUFFIX}`;
-      await email.fill(originalUser.email);
+      await email.fill(user.email);
       await name.fill(newName);
       await expect(name).toHaveValue(newName);
       await expect(page.getByText('Email is required')).toBeHidden();
@@ -68,7 +96,7 @@ test.describe('React 19 parity: forms and controlled inputs', { tag: ['@react19-
       await expect(page.locator('#edit-user-profile-name')).toHaveValue(newName);
     });
 
-    test('preferences selects round-trip through save and reload', async ({ page, request, selectors }) => {
+    test('preferences selects round-trip through save and reload', async ({ page, selectors }) => {
       await page.goto('/profile');
 
       const theme = page.locator('#shared-preferences-theme-select');
@@ -88,7 +116,11 @@ test.describe('React 19 parity: forms and controlled inputs', { tag: ['@react19-
 
       await expect
         .poll(async () => {
-          const prefs = await apiJson<{ theme?: string; weekStart?: string }>(request, 'get', '/api/user/preferences');
+          const prefs = await apiJson<{ theme?: string; weekStart?: string }>(
+            page.request,
+            'get',
+            '/api/user/preferences'
+          );
           return `${prefs.theme}/${prefs.weekStart}`;
         })
         .toBe('light/monday');

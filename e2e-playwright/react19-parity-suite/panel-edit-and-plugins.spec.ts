@@ -3,7 +3,7 @@ import { type APIRequestContext, type Page } from '@playwright/test';
 import panelSandboxDashboard from '../dashboards/PanelSandboxDashboard.json';
 import { expect, test } from '../fixtures/console-budget';
 
-import { TRUSTED_TYPES_WORKER_NOISE } from './helpers';
+import { TRUSTED_TYPES_WORKER_NOISE, postWithRetry } from './helpers';
 
 const ALL_PANELS_DASHBOARD_UID = 'n1jR8vnnz';
 const ALL_PANELS_COUNT = 18;
@@ -30,34 +30,31 @@ const CORE_VISUALIZATIONS = [
 ];
 
 async function createCsvDashboard(request: APIRequestContext, title: string) {
-  const response = await request.post('/api/dashboards/db', {
-    data: {
-      overwrite: true,
-      dashboard: {
-        title,
-        schemaVersion: 41,
-        time: { from: '2024-06-05T10:00:00Z', to: '2024-06-05T11:00:00Z' },
-        panels: [
-          {
-            id: 1,
-            type: 'table',
-            title: 'CSV panel',
-            gridPos: { h: 8, w: 12, x: 0, y: 0 },
-            datasource: TESTDATA_DATASOURCE,
-            targets: [
-              {
-                refId: 'A',
-                datasource: TESTDATA_DATASOURCE,
-                scenarioId: 'csv_content',
-                csvContent: 'host,cpu\na,10\nb,20\nc,30',
-              },
-            ],
-          },
-        ],
-      },
+  const response = await postWithRetry(request, '/api/dashboards/db', {
+    overwrite: true,
+    dashboard: {
+      title,
+      schemaVersion: 41,
+      time: { from: '2024-06-05T10:00:00Z', to: '2024-06-05T11:00:00Z' },
+      panels: [
+        {
+          id: 1,
+          type: 'table',
+          title: 'CSV panel',
+          gridPos: { h: 8, w: 12, x: 0, y: 0 },
+          datasource: TESTDATA_DATASOURCE,
+          targets: [
+            {
+              refId: 'A',
+              datasource: TESTDATA_DATASOURCE,
+              scenarioId: 'csv_content',
+              csvContent: 'host,cpu\na,10\nb,20\nc,30',
+            },
+          ],
+        },
+      ],
     },
   });
-  expect(response.ok()).toBeTruthy();
   return (await response.json()) as { uid: string };
 }
 

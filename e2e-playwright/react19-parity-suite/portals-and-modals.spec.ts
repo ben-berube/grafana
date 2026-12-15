@@ -2,7 +2,7 @@ import { type APIRequestContext, type Locator, type Page } from '@playwright/tes
 
 import { expect, test, type DashboardPage, type E2ESelectorGroups } from '../fixtures/console-budget';
 
-import { TRUSTED_TYPES_WORKER_NOISE } from './helpers';
+import { TRUSTED_TYPES_WORKER_NOISE, postWithRetry } from './helpers';
 
 const INSPECT_DASHBOARD_UID = 'wfTJJL5Wz';
 const INSPECT_PANEL_TITLE = 'Value reducers 1';
@@ -11,8 +11,7 @@ const SUFFIX = Date.now().toString(36);
 const OVERLAY_SELECTOR = '[role="dialog"], [role="listbox"], [role="menu"], [role="tree"], [data-overlay-container]';
 
 async function createFolder(request: APIRequestContext, title: string) {
-  const response = await request.post('/api/folders', { data: { title } });
-  expect(response.ok()).toBeTruthy();
+  const response = await postWithRetry(request, '/api/folders', { title });
   return (await response.json()) as { uid: string; title: string };
 }
 
