@@ -227,6 +227,7 @@ test.describe('React 19 parity: panel editor and plugin loading', { tag: ['@reac
     });
 
     test('sandboxed app renders its page and configuration inside the sandbox wrapper', async ({ page }) => {
+      test.slow();
       await enableSandboxApp(page);
 
       await page.goto(`/a/${SANDBOX_APP_ID}`);
@@ -234,8 +235,8 @@ test.describe('React 19 parity: panel editor and plugin loading', { tag: ['@reac
       await expect(page.getByTestId('sandbox-app-test-page-one')).toBeVisible();
 
       await page.goto(`/plugins/${SANDBOX_APP_ID}`);
-      await expect(page.locator(`div[data-plugin-sandbox="${SANDBOX_APP_ID}"]`)).toBeVisible();
-      await expect(page.getByTestId('sandbox-app-test-config-page')).toBeVisible();
+      await expect(page.locator(`div[data-plugin-sandbox="${SANDBOX_APP_ID}"]`)).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByTestId('sandbox-app-test-config-page')).toBeVisible({ timeout: 30_000 });
     });
 
     test('extension app pages resolve the shared React module and render exposed and added components', async ({

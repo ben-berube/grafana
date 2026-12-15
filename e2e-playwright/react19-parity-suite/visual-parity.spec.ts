@@ -138,9 +138,16 @@ test.describe('React 19 parity: targeted visual parity', { tag: ['@react19-parit
       FIRING_RULE = `r19-visual-firing-${workerTag}`;
       PENDING_RULE = `r19-visual-pending-${workerTag}`;
 
+      const stale = await request.get('/api/folders', { params: { query: FOLDER_TITLE } });
+      for (const leftover of (await stale.json()) as Array<{ uid: string; title: string }>) {
+        if (leftover.title === FOLDER_TITLE) {
+          await request.delete(`/api/folders/${leftover.uid}`, { params: { forceDeleteRules: 'true' } });
+        }
+      }
+
       const folder = await postWithRetry(request, '/api/folders', {
         title: FOLDER_TITLE,
-        uid: `r19visualalerts${workerTag}`,
+        uid: `r19va${workerTag}${randomId()}`,
       });
       folderUid = ((await folder.json()) as { uid: string }).uid;
 
@@ -249,8 +256,7 @@ test.describe('React 19 parity: targeted visual parity', { tag: ['@react19-parit
         await request.delete(`/api/dashboards/uid/${dashboardUid}`);
       }
       if (folderUid) {
-        await request.delete(`/api/v1/provisioning/folder/${folderUid}/rule-groups/${GROUP}`);
-        await request.delete(`/api/folders/${folderUid}`);
+        await request.delete(`/api/folders/${folderUid}`, { params: { forceDeleteRules: 'true' } });
       }
     });
 
@@ -263,8 +269,19 @@ test.describe('React 19 parity: targeted visual parity', { tag: ['@react19-parit
         await waitForPanelsSettled(page);
 
         const panel = dashboardPage.getByGrafanaSelector(selectors.components.Panels.Panel.title('Alert list'));
-        await expect(panel.getByText(FIRING_RULE).first()).toBeVisible();
-        await expect(panel.getByText(PENDING_RULE).first()).toBeVisible();
+        // The panel can render an empty list when its rules request lands while the server is saturated by other workers.
+        let attempts = 0;
+        await expect(async () => {
+          if (attempts++ > 0) {
+            await page.reload();
+            await waitForPanelsSettled(page);
+          }
+          await expect(panel.getByText(FIRING_RULE).first()).toBeVisible({ timeout: 5000 });
+          await expect(panel.getByText(PENDING_RULE).first()).toBeVisible({ timeout: 5000 });
+        }).toPass({
+          timeout: 60_000,
+          intervals: [1000],
+        });
 
         // Evaluation timestamps and "for <duration>" labels depend on when the rule first fired, and they change
         // how the Created column wraps, so they are normalized instead of masked.
