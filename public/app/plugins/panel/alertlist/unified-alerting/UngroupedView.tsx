@@ -146,19 +146,19 @@ const getStateTagStyles = (theme: GrafanaTheme2) => ({
     alignSelf: 'flex-start',
   }),
   good: css({
-    color: theme.colors.success.main,
+    color: theme.colors.success.text,
   }),
   bad: css({
-    color: theme.colors.error.main,
+    color: theme.colors.error.text,
   }),
   warning: css({
-    color: theme.colors.warning.main,
+    color: theme.colors.warning.text,
   }),
   neutral: css({
-    color: theme.colors.secondary.main,
+    color: theme.colors.text.secondary,
   }),
   info: css({
-    color: theme.colors.primary.main,
+    color: theme.colors.info.text,
   }),
 });
 
