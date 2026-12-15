@@ -10,6 +10,9 @@ if [ -d "$NVM_NODE24" ]; then
   export PATH="$NVM_NODE24:$PATH"
 fi
 
+# Prevent Playwright worker Node warnings when FORCE_COLOR is set alongside container NO_COLOR=1.
+unset NO_COLOR || true
+
 SKIP_BUILD=0
 NO_TRIAGE=0
 WORKERS="${E2E_WORKERS:-4}"
@@ -199,10 +202,14 @@ for RUNTIME in 18 19; do
     --workers=1 \
     --retries=0
 
+  # e2e-playwright/utils/axe-a11y/reporter.ts joins process.cwd() + AXE_A11Y_REPORT_PATH with path.join,
+  # so pass a path relative to ROOT_DIR rather than an absolute path.
+  REL_AXE_PATH="$(node -e 'console.log(require("node:path").relative(process.argv[1], process.argv[2]))' "$ROOT_DIR" "$OUT_DIR/axe-${RUNTIME}.json")"
+
   export PLAYWRIGHT_HTML_OPEN=never
   export PLAYWRIGHT_HTML_OUTPUT_DIR="$OUT_DIR/html-${RUNTIME}"
   export PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT_DIR/pw-${RUNTIME}.json"
-  export AXE_A11Y_REPORT_PATH="$OUT_DIR/axe-${RUNTIME}.json"
+  export AXE_A11Y_REPORT_PATH="$REL_AXE_PATH"
   export E2E_CONSOLE_REPORT_PATH="$OUT_DIR/console-${RUNTIME}.json"
 
   # Run full parity suite (do not abort loop on test failure so both runtimes can be diffed & triaged).
@@ -252,26 +259,33 @@ if [ "$NO_TRIAGE" -eq 0 ] && [ -f "$OUT_DIR/triage-targets.json" ]; then
       const fs = require('node:fs');
       const d = JSON.parse(fs.readFileSync(process.env.OUT_DIR + '/triage-targets.json', 'utf8'));
       for (const [idx, t] of d.targets.entries()) {
-        console.log([idx, t.key, t.projectName, t.grepPattern, t.reason].join('\t'));
+        console.log([idx, t.key, t.projectName, t.filePattern || t.file || '', t.grepPattern, t.reason].join('\t'));
       }
     " > "$OUT_DIR/triage-targets.tsv"
 
-    while IFS=$'\t' read -r idx key proj grep_pat reason; do
+    while IFS=$'\t' read -r idx key proj file_pat grep_pat reason; do
       for RUNTIME in 18 19; do
         start_grafana_for_runtime "$RUNTIME" "$OUT_DIR/triage-${idx}-server-${RUNTIME}.log"
-        NODE_OPTIONS="-C @grafana-app/source" yarn playwright test --project=authenticate --reporter=list >/dev/null
         if [ "$proj" = "viewer" ]; then
           NODE_OPTIONS="-C @grafana-app/source" yarn playwright test --project=createUserAndAuthenticate --reporter=list >/dev/null
         elif [ "$proj" = "dashboard-cujs" ]; then
           NODE_OPTIONS="-C @grafana-app/source" yarn playwright test --project=dashboard-cujs-setup --reporter=list >/dev/null
+        elif [ "$proj" != "unauthenticated" ] && [ "$proj" != "react-runtime" ]; then
+          NODE_OPTIONS="-C @grafana-app/source" yarn playwright test --project=authenticate --reporter=list >/dev/null
         fi
 
         export PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT_DIR/triage-${idx}-${RUNTIME}.json"
         unset AXE_A11Y_REPORT_PATH
         unset E2E_CONSOLE_REPORT_PATH
+        TRIAGE_FILE_ARGS=()
+        if [ -n "$file_pat" ]; then
+          TRIAGE_FILE_ARGS+=("$file_pat")
+        fi
         run_playwright_with_heartbeat "triage-${idx}-r${RUNTIME}" "$OUT_DIR/triage-${idx}-${RUNTIME}.log" \
           env NODE_OPTIONS="-C @grafana-app/source" yarn playwright test \
             --project="$proj" \
+            --no-deps \
+            "${TRIAGE_FILE_ARGS[@]}" \
             --grep="$grep_pat" \
             --repeat-each="$REPEAT_TRIAGE" \
             --workers=1 \
@@ -285,11 +299,12 @@ if [ "$NO_TRIAGE" -eq 0 ] && [ -f "$OUT_DIR/triage-targets.json" ]; then
       const fs = require('node:fs');
       const outDir = process.env.OUT_DIR;
       const targets = JSON.parse(fs.readFileSync(outDir + '/triage-targets.json', 'utf8')).targets;
-      function collectStats(pwJson) {
+      function collectStats(pwJson, targetProject) {
         let passed = 0, failed = 0, skipped = 0;
         function walk(s) {
           for (const sp of s.specs || []) {
             for (const t of sp.tests || []) {
+              if (targetProject && t.projectName !== targetProject) continue;
               for (const r of t.results || []) {
                 if (r.status === 'passed') passed++;
                 else if (r.status === 'skipped') skipped++;
@@ -303,10 +318,12 @@ if [ "$NO_TRIAGE" -eq 0 ] && [ -f "$OUT_DIR/triage-targets.json" ]; then
         return { passed, failed, skipped };
       }
       const results = targets.map((t, idx) => {
-        const r18 = collectStats(JSON.parse(fs.readFileSync(outDir + '/triage-' + idx + '-18.json', 'utf8')));
-        const r19 = collectStats(JSON.parse(fs.readFileSync(outDir + '/triage-' + idx + '-19.json', 'utf8')));
+        const r18 = collectStats(JSON.parse(fs.readFileSync(outDir + '/triage-' + idx + '-18.json', 'utf8')), t.projectName);
+        const r19 = collectStats(JSON.parse(fs.readFileSync(outDir + '/triage-' + idx + '-19.json', 'utf8')), t.projectName);
         let classification = 'react19-regression';
-        if (r18.passed > 0 && r19.passed > 0 && r18.failed === 0 && r19.failed === 0) {
+        if (r18.passed + r18.failed === 0 || r19.passed + r19.failed === 0) {
+          classification = 'triage-no-tests-matched';
+        } else if (r18.passed > 0 && r19.passed > 0 && r18.failed === 0 && r19.failed === 0) {
           classification = 'order-or-concurrency-pollution';
         } else if (r18.failed > 0 && r19.failed > 0 && r19.failed <= r18.failed) {
           classification = 'pre-existing-or-symmetrical-flake';

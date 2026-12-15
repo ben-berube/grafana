@@ -32,6 +32,13 @@ function readJson(filePath) {
   return JSON.parse(fs.readFileSync(path.resolve(process.cwd(), filePath), 'utf8'));
 }
 
+function normalizeAxeTarget(selector) {
+  return selector
+    .replace(/#\\:[rRsS][0-9a-zA-Z_-]+\\:/g, '#<react-use-id>')
+    .replace(/#:[rRsS][0-9a-zA-Z_-]+:/g, '#<react-use-id>')
+    .replace(/#_[rRsS]_[0-9a-zA-Z_-]+_/g, '#<react-use-id>');
+}
+
 function indexViolations(report) {
   const indexed = new Map();
   const rawReports = report.rawReports || {};
@@ -48,8 +55,8 @@ function indexViolations(report) {
           nodeCount: 0,
         };
         for (const node of violation.nodes || []) {
-          const selector = Array.isArray(node.target) ? node.target.join(' ') : String(node.target || '');
-          entry.targets.add(selector);
+          const rawSelector = Array.isArray(node.target) ? node.target.join(' ') : String(node.target || '');
+          entry.targets.add(normalizeAxeTarget(rawSelector));
           entry.nodeCount += 1;
         }
         rules.set(violation.id, entry);

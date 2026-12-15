@@ -82,14 +82,16 @@ function normalizeError(errors) {
   const first = stripAnsi(errors[0].message || '');
   return first
     .split('\n')
-    .slice(0, 3)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 8)
     .join(' | ')
     .replace(/\d+(\.\d+)?\s?ms/g, '<ms>')
     .replace(/localhost:\d+/g, 'localhost:<port>')
     .replace(/\b[0-9a-f]{8,}\b/gi, '<id>')
     .replace(/\d{10,}/g, '<ts>')
     .trim()
-    .slice(0, 260);
+    .slice(0, 420);
 }
 
 function flattenPlaywrightReport(report) {
@@ -98,10 +100,13 @@ function flattenPlaywrightReport(report) {
   function walkSuite(suite, titleStack) {
     const nextStack = suite.title && suite.title !== suite.file ? [...titleStack, suite.title] : titleStack;
     for (const spec of suite.specs || []) {
-      const fullTitle = [...nextStack, spec.title].filter(Boolean).join(' ');
+      const segments = [...nextStack, spec.title].filter(Boolean);
+      const fullTitle = segments.join(' ');
       for (const test of spec.tests || []) {
         const projectName = test.projectName || 'default';
         const key = `${projectName}::${spec.file}::${fullTitle}`;
+        const grepParts = test.projectName ? [test.projectName, spec.file, ...segments] : [spec.file, ...segments];
+        const grepPattern = `^\\s*${grepParts.map(escapeRegex).join('(?:\\s+@\\S+)*\\s+')}(?:\\s+@\\S+)*$`;
         const results = test.results || [];
         const totalDurationMs = results.reduce((sum, r) => sum + (r.duration || 0), 0);
         const lastResult = results[results.length - 1];
@@ -111,9 +116,10 @@ function flattenPlaywrightReport(report) {
           key,
           projectName,
           file: spec.file,
+          filePattern: escapeRegex(spec.file),
           specTitle: spec.title,
           fullTitle,
-          grepPattern: `${escapeRegex(fullTitle)}$`,
+          grepPattern,
           status: test.status, // expected | unexpected | flaky | skipped
           durationMs: totalDurationMs,
           errorSummary: normalizeError(errors),
@@ -258,7 +264,7 @@ function main() {
   const r18Projects = countByProject(r18Tests);
   const r19Projects = countByProject(r19Tests);
 
-  const axeDiff = r18Axe && r19Axe ? diffAxeReports(r18Axe, r19Axe, { allowEmpty: true }) : null;
+  const axeDiff = r18Axe && r19Axe ? diffAxeReports(r18Axe, r19Axe, { allowEmpty: false }) : null;
   const consoleDiff = diffConsoleReports(r18Console, r19Console);
   const runtimeProof = checkRuntimeProof(r18Tests, r19Tests, r18RuntimeReport, r19RuntimeReport);
 
@@ -301,11 +307,14 @@ function main() {
         const sameError = bothFailed && t18.errorSummary === t19.errorSummary;
 
         if (triage) {
-          if (triage.classification === 'react19-regression') {
+          const clearedByTriage =
+            triage.classification === 'order-or-concurrency-pollution' ||
+            triage.classification === 'pre-existing-or-symmetrical-flake';
+          if (!clearedByTriage) {
             r19OnlyFailures.push({
               file: t19.file,
               title: t19.fullTitle,
-              error: t19.errorSummary,
+              error: `${triage.classification}: ${t19.errorSummary}`,
               triage,
             });
           } else {
@@ -336,6 +345,7 @@ function main() {
             key,
             projectName: t19.projectName,
             file: t19.file,
+            filePattern: t19.filePattern,
             fullTitle: t19.fullTitle,
             grepPattern: t19.grepPattern,
             reason: bothFailed ? 'different-error' : 'r19-only-failure',
@@ -344,11 +354,14 @@ function main() {
       } else if (t19.status === 'flaky') {
         const skewed = !t18 || t18.status === 'expected';
         if (triage) {
-          if (triage.classification === 'react19-regression') {
+          const clearedByTriage =
+            triage.classification === 'order-or-concurrency-pollution' ||
+            triage.classification === 'pre-existing-or-symmetrical-flake';
+          if (!clearedByTriage) {
             r19OnlyFailures.push({
               file: t19.file,
               title: t19.fullTitle,
-              error: 'Skewed flake on React 19 in isolated repeat run',
+              error: `Skewed flake on React 19 in isolated repeat run (${triage.classification})`,
               triage,
             });
           } else {
@@ -362,6 +375,7 @@ function main() {
               key,
               projectName: t19.projectName,
               file: t19.file,
+              filePattern: t19.filePattern,
               fullTitle: t19.fullTitle,
               grepPattern: t19.grepPattern,
               reason: 'r19-skewed-flake',
@@ -498,7 +512,7 @@ function main() {
     `- **Runtime proof (\`react-runtime\`):** R18=${runtimeProof.r18Verified}, R19=${runtimeProof.r19Verified}`,
     `- **React 18 totals:** ${summary.totals.r18.passed} passed, ${summary.totals.r18.failed} failed, ${summary.totals.r18.flaky} flaky, ${summary.totals.r18.skipped} skipped (${formatDuration(summary.totals.r18.durationSec)})`,
     `- **React 19 totals:** ${summary.totals.r19.passed} passed, ${summary.totals.r19.failed} failed, ${summary.totals.r19.flaky} flaky (${(r19FlakeRate * 100).toFixed(2)}%), ${summary.totals.r19.skipped} skipped (${formatDuration(summary.totals.r19.durationSec)})`,
-    `- **Console budget:** ${consoleDiff.available ? `${consoleDiff.newEntries.length} new entries, ${consoleDiff.reactWarnings.length} React warnings, ${consoleDiff.pageErrors.length} new pageerrors` : 'not collected'}`,
+    `- **Console budget:** ${consoleDiff.available ? `${consoleDiff.newEntries.length} new entries, ${consoleDiff.reactWarnings.length} React warnings, ${consoleDiff.pageErrors.length} new pageerrors, ${consoleDiff.assetErrors.length} new asset errors` : 'not collected'}`,
     `- **Axe diff:** ${axeDiff ? `${axeDiff.summary.newRuleRegressions} new rule regressions, ${axeDiff.summary.newTargetRegressions} new target regressions (${axeDiff.summary.testsCompared} tests compared)` : 'not collected'}`,
     '',
     '| Project | React 18 (P/F/Fl/S) | React 19 (P/F/Fl/S) | R19-Only | Pre-existing / Order | Console / Axe | Duration (R18 / R19) | Verdict |',
