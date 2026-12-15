@@ -1,7 +1,6 @@
 import { type Page } from 'playwright-core';
 
 import {
-  test,
   expect,
   type Components,
   type E2ESelectorGroups,
@@ -10,6 +9,7 @@ import {
   type DataSourceConfigPage,
 } from '@grafana/plugin-e2e';
 
+import { test } from '../utils/datasource-helpers';
 import { getResources } from '../utils/prometheus-helpers';
 
 test.describe(

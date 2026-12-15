@@ -2,6 +2,8 @@ import { type Page } from 'playwright-core';
 
 import { test, expect } from '@grafana/plugin-e2e';
 
+import { deleteDataSourceByName } from '../utils/datasource-helpers';
+
 const APP_ID = 'grafana-advisor-app';
 const ADVISOR_PAGE = `/a/${APP_ID}`;
 
@@ -80,9 +82,19 @@ test.describe(
     tag: ['@various'],
   },
   () => {
+    // The test deletes its data source through the UI, but only if it gets that far.
+    let createdDataSourceName: string | undefined;
+    test.afterEach(async ({ request }) => {
+      if (createdDataSourceName) {
+        await deleteDataSourceByName(request, createdDataSourceName);
+        createdDataSourceName = undefined;
+      }
+    });
+
     test('should detect an issue and fix it', async ({ page }) => {
       await expectEmptyReport(page);
       const dsName = await createEmptyDatasource(page);
+      createdDataSourceName = dsName;
       await runChecks(page);
 
       // Page should now show a report with the failing health check

@@ -1,8 +1,9 @@
 import { type Page } from 'playwright-core';
 
-import { test, expect, type Components, type E2ESelectorGroups } from '@grafana/plugin-e2e';
+import { expect, type Components, type E2ESelectorGroups } from '@grafana/plugin-e2e';
 
 import { addDashboard } from '../utils/dashboard-helpers';
+import { test } from '../utils/datasource-helpers';
 import { getResources } from '../utils/prometheus-helpers';
 
 test.describe(

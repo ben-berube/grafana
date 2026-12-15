@@ -51,6 +51,11 @@ test.describe(
       await datasourceSelect.locator('input').fill('Prometheus');
       await datasourceSelect.locator('input').press('Enter');
 
+      // Specs running in parallel create their own Prometheus data sources, so only list the gdev ones.
+      const nameFilterInput = page.getByLabel('Instance name filter');
+      await nameFilterInput.fill('/^gdev-/');
+      await nameFilterInput.blur();
+
       const previewOptions = dashboardPage.getByGrafanaSelector(
         selectors.pages.Dashboard.Settings.Variables.Edit.General.previewOfValuesOption
       );

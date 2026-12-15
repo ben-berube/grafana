@@ -133,12 +133,12 @@ export default defineConfig<PluginOptions>({
       testDir: path.join(pluginDirRoot, '/jaeger'),
     }),
     withAuth({
-      name: 'grafana-postgresql-datasource',
-      testDir: path.join(pluginDirRoot, '/grafana-postgresql-datasource'),
+      name: 'cloudmonitoring',
+      testDir: path.join(pluginDirRoot, '/cloudmonitoring'),
     }),
     withAuth({
-      name: 'canvas',
-      testDir: path.join(testDirRoot, '/canvas'),
+      name: 'grafana-postgresql-datasource',
+      testDir: path.join(pluginDirRoot, '/postgres'),
     }),
     {
       name: 'unauthenticated',
@@ -166,7 +166,7 @@ export default defineConfig<PluginOptions>({
     }),
     withAuth({
       name: 'loki',
-      testDir: path.join(testDirRoot, '/loki'),
+      testDir: path.join(pluginDirRoot, '/loki'),
     }),
     withAuth({
       name: 'cloud-plugins',
