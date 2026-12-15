@@ -73,6 +73,7 @@ export async function expectFocusTrapped(page: Page, container: Locator, options
 export async function enableFeatureToggles(page: Page, featureToggles: Record<string, boolean>) {
   await page.addInitScript((toggles) => {
     const apply = () => {
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
       const boot = (window as unknown as { grafanaBootData?: { user?: unknown; settings: { featureToggles: object } } })
         .grafanaBootData;
       if (boot?.user) {

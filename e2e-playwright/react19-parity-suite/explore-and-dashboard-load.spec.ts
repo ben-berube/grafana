@@ -1,7 +1,7 @@
 import { type APIRequestContext, type Page } from '@playwright/test';
 
-import { expect, test, type E2ESelectorGroups } from '../fixtures/console-budget';
 import testV2Dashboard from '../dashboards/TestV2Dashboard.json';
+import { expect, test, type E2ESelectorGroups } from '../fixtures/console-budget';
 
 import { TRUSTED_TYPES_WORKER_NOISE } from './helpers';
 

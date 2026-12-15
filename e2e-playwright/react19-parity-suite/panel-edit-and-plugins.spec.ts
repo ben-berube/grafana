@@ -1,7 +1,7 @@
 import { type APIRequestContext, type Page } from '@playwright/test';
 
-import { expect, test } from '../fixtures/console-budget';
 import panelSandboxDashboard from '../dashboards/PanelSandboxDashboard.json';
+import { expect, test } from '../fixtures/console-budget';
 
 import { TRUSTED_TYPES_WORKER_NOISE } from './helpers';
 
