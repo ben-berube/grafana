@@ -111,7 +111,10 @@ test.describe('React 19 parity: inert attribute handling', { tag: ['@react19-par
       const cardA = page.locator('[data-query-sidebar-card="A"]');
       await expect(cardA).toBeVisible();
 
-      const bulkCheckbox = page.getByRole('checkbox', { name: /Include card A in bulk selection/, includeHidden: true });
+      const bulkCheckbox = page.getByRole('checkbox', {
+        name: /Include card A in bulk selection/,
+        includeHidden: true,
+      });
       const selectButton = page.getByRole('button', { name: 'Select multiple items', includeHidden: true });
       const exitMultiSelect = page.getByRole('button', { name: 'Exit multi-select', includeHidden: true });
 
@@ -180,7 +183,9 @@ test.describe('React 19 parity: inert attribute handling', { tag: ['@react19-par
       const focusable = card.locator('[inert] :is(a, button, input, select, textarea, canvas, [tabindex])');
       const focusableCount = await focusable.count();
       for (let j = 0; j < focusableCount; j++) {
-        expect(await tryFocus(focusable.nth(j)), `focusable element ${j} in suggestion card ${i} took focus`).toBe(false);
+        expect(await tryFocus(focusable.nth(j)), `focusable element ${j} in suggestion card ${i} took focus`).toBe(
+          false
+        );
       }
     }
 

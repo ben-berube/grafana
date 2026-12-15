@@ -207,7 +207,16 @@ test.describe('React 19 parity: keyboard interactions', { tag: ['@react19-parity
     const profile = indexOfStop('Profile');
 
     expect(skipLink, 'skip link is the first tab stop').toBe(0);
-    for (const [label, idx] of Object.entries({ undock, closeMenu, firstNavSection, lastNavSection, search, newMenu, help, profile })) {
+    for (const [label, idx] of Object.entries({
+      undock,
+      closeMenu,
+      firstNavSection,
+      lastNavSection,
+      search,
+      newMenu,
+      help,
+      profile,
+    })) {
       expect(idx, `${label} is reachable by Tab`).toBeGreaterThan(-1);
     }
     expect([skipLink, undock, closeMenu, firstNavSection, lastNavSection, search, newMenu, help, profile]).toEqual(
@@ -217,7 +226,9 @@ test.describe('React 19 parity: keyboard interactions', { tag: ['@react19-parity
     );
     // Tab continues into the main content after the top bar.
     await page.keyboard.press('Tab');
-    const afterProfile = await page.evaluate(() => document.getElementById('pageContent')?.contains(document.activeElement));
+    const afterProfile = await page.evaluate(() =>
+      document.getElementById('pageContent')?.contains(document.activeElement)
+    );
     expect(afterProfile).toBe(true);
 
     // Shift+Tab walks the same stops in reverse.

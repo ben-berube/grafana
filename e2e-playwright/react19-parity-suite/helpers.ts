@@ -55,11 +55,7 @@ export async function focusIsWithin(locator: Locator): Promise<boolean> {
  * Presses `key` repeatedly (default `Tab`) and asserts that focus never leaves `container`.
  * Walks one full cycle plus two extra presses so a leak past the wrap-around point is caught.
  */
-export async function expectFocusTrapped(
-  page: Page,
-  container: Locator,
-  options: { key?: string; presses: number }
-) {
+export async function expectFocusTrapped(page: Page, container: Locator, options: { key?: string; presses: number }) {
   const key = options.key ?? 'Tab';
   for (let i = 0; i < options.presses; i++) {
     await page.keyboard.press(key);
