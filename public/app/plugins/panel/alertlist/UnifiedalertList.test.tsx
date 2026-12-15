@@ -3,6 +3,7 @@ import { render, screen, waitFor } from 'test/test-utils';
 import { byRole, byText } from 'testing-library-selector';
 
 import {
+  createTheme,
   type FieldConfigSource,
   getDefaultTimeRange,
   LoadingState,
@@ -230,6 +231,19 @@ describe('UnifiedAlertList', () => {
       }),
       expect.anything()
     );
+  });
+
+  it('colors the rule state label with the theme text color for its state', async () => {
+    jest.spyOn(defaultProps, 'replaceVariables').mockReturnValue('');
+
+    renderPanel({
+      dashboardAlerts: false,
+      alertName: '',
+      datasource: GRAFANA_RULES_SOURCE_NAME,
+      folder: undefined,
+    });
+
+    expect(await screen.findByText('Firing')).toHaveStyle({ color: createTheme().colors.error.text });
   });
 
   it('should render authorization error when user has no permission', async () => {
