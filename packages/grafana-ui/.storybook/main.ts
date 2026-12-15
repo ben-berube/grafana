@@ -6,6 +6,9 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 
+const repoRoot = path.resolve(import.meta.dirname, '../../..');
+const isReact19 = Boolean(Number(process.env.STORYBOOK_REACT19));
+
 const coreComponentsGlobs: StorybookConfig['stories'] = [
   // Specific high-level documentation pages
   '../src/Intro.mdx',
@@ -124,6 +127,24 @@ const mainConfig: StorybookConfig = {
         config.resolve.conditionNames.unshift('@grafana-app/source');
       } else {
         config.resolve.conditionNames = ['@grafana-app/source', '...'];
+      }
+    }
+
+    if (isReact19) {
+      config.resolve = {
+        ...config.resolve,
+        alias: {
+          ...(Array.isArray(config.resolve?.alias) ? {} : config.resolve?.alias),
+          react: path.resolve(repoRoot, 'node_modules/react-19'),
+          'react-dom': path.resolve(repoRoot, 'node_modules/react-dom-19'),
+        },
+      };
+
+      // The persistent cache does not key on resolve.alias, so a shared cache would mix runtimes.
+      // Keep webpack's default `<name>-<mode>` so dev and production builds also stay apart.
+      if (config.cache && typeof config.cache === 'object' && config.cache.type === 'filesystem') {
+        const defaultName = `${config.name ?? 'default'}-${config.mode ?? 'production'}`;
+        config.cache = { ...config.cache, name: `${config.cache.name ?? defaultName}-react19` };
       }
     }
 
