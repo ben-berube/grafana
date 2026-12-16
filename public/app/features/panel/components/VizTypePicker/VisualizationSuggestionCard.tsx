@@ -6,6 +6,7 @@ import { type GrafanaTheme2, type PanelData, type PanelPluginVisualizationSugges
 import { selectors } from '@grafana/e2e-selectors';
 import { config } from '@grafana/runtime';
 import { Tooltip, useStyles2 } from '@grafana/ui';
+import { useInertRef } from 'app/core/hooks/useInertRef';
 
 import { PanelRenderer } from '../PanelRenderer';
 
@@ -18,6 +19,7 @@ export interface Props extends HTMLAttributes<HTMLDivElement> {
 
 export function VisualizationSuggestionCard({ data, suggestion, width, className, isSelected, ...restProps }: Props) {
   const styles = useStyles2(getStyles);
+  const previewInertRef = useInertRef<HTMLDivElement>(true);
   const { innerStyles, outerStyles, renderWidth, renderHeight } = getPreviewDimensionsAndStyles(width);
   const cardOptions = suggestion.cardOptions ?? {};
 
@@ -66,8 +68,7 @@ export function VisualizationSuggestionCard({ data, suggestion, width, className
 
     content = (
       <div {...commonButtonProps}>
-        {/* to use inert in React 18, we have to do this hacky object spread thing. https://stackoverflow.com/questions/72720469/error-when-using-inert-attribute-with-typescript */}
-        <div style={innerStyles} className={styles.renderContainer} {...{ inert: '' }}>
+        <div ref={previewInertRef} style={innerStyles} className={styles.renderContainer}>
           <PanelRenderer
             title=""
             data={previewData}

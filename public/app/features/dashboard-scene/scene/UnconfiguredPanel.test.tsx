@@ -202,9 +202,26 @@ describe('UnconfiguredPanelComp', () => {
         // Buttons are in the DOM but behind aria-hidden on their container
         expect(screen.queryByRole('button', { name: /configure visualization/i })).not.toBeInTheDocument();
       });
+
+      it('marks the hidden button list inert so its buttons cannot take focus', () => {
+        buildDashboard({ isEditing: true });
+        renderPanel();
+
+        const button = screen.getByRole('button', { name: /configure visualization/i, hidden: true });
+        expect(button.closest('[inert]')).toBeInTheDocument();
+      });
     });
 
     describe('hover reveals buttons', () => {
+      it('removes inert from the button list after hover', async () => {
+        buildDashboard({ isEditing: true });
+        const { user, root } = renderPanel();
+
+        await user.hover(root);
+
+        expect(screen.getByRole('button', { name: /configure visualization/i }).closest('[inert]')).toBeNull();
+      });
+
       it('shows "Configure visualization" button after hover', async () => {
         buildDashboard({ isEditing: true });
         const { user, root } = renderPanel();

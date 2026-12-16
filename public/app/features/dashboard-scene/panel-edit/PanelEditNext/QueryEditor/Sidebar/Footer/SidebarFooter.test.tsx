@@ -200,6 +200,18 @@ describe('SidebarFooter', () => {
       expect(screen.queryByRole('button', { name: /select multiple items/i })).not.toBeInTheDocument();
       // The count text is still in the DOM, but inside the aria-hidden counts layer.
       expect(screen.getByText('2 items').closest('[aria-hidden="true"]')).toBeInTheDocument();
+      expect(screen.getByText('2 items').closest('[inert]')).toBeInTheDocument();
+      expect(screen.getByRole('toolbar', { name: /bulk actions/i }).closest('[inert]')).toBeNull();
+    });
+
+    it('marks the closed bulk-actions slot inert and keeps the counts live (a11y)', () => {
+      const { container } = renderWithQueryEditorProvider(<SidebarFooter />, {
+        queries,
+        uiStateOverrides: { selectedQueryRefIds: [], multiSelectMode: false },
+      });
+
+      expect(screen.getByRole('button', { name: /select multiple items/i }).closest('[inert]')).toBeNull();
+      expect(container.querySelectorAll('[inert]')).toHaveLength(1);
     });
 
     it('does not render the bar when items are selected but multi-select mode is off', () => {

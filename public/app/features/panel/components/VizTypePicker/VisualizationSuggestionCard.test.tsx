@@ -54,6 +54,12 @@ describe('VisualizationSuggestionCard', () => {
     expect(screen.getByTestId('panel-renderer')).toBeInTheDocument();
   });
 
+  it('marks the panel preview inert so its contents are not interactive', () => {
+    render(<VisualizationSuggestionCard data={mockData} suggestion={baseSuggestion} width={100} />);
+
+    expect(screen.getByTestId('panel-renderer').parentElement).toHaveAttribute('inert');
+  });
+
   it('should render an image card when imgSrc is provided', () => {
     const suggestion: PanelPluginVisualizationSuggestion = {
       ...baseSuggestion,

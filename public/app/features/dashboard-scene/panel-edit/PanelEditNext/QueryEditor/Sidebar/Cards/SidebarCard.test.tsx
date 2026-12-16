@@ -294,6 +294,15 @@ describe('SidebarCard', () => {
       expect(screen.getByRole('checkbox')).toBeInTheDocument();
     });
 
+    it('marks the checkbox slot inert only when multi-select mode is off', () => {
+      const { unmount } = renderSidebarCard({ id: 'A', multiSelectMode: false });
+      expect(screen.getByRole('checkbox', { hidden: true }).closest('[inert]')).toBeInTheDocument();
+      unmount();
+
+      renderSidebarCard({ id: 'A', multiSelectMode: true });
+      expect(screen.getByRole('checkbox').closest('[inert]')).toBeNull();
+    });
+
     it('does not render the checkbox when onToggleMultiSelect is not provided', () => {
       const queries: DataQuery[] = [{ refId: 'A', datasource: { type: 'test', uid: 'test' } }];
       const item: ActionItem = { id: 'A', type: QueryEditorType.Query, isHidden: false };

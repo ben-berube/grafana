@@ -17,6 +17,7 @@ import {
   useStyles2,
 } from '@grafana/ui';
 import { appEvents } from 'app/core/app_events';
+import { useInertRef } from 'app/core/hooks/useInertRef';
 import { contextSrv } from 'app/core/services/context_srv';
 import { useQueryLibraryContext } from 'app/features/explore/QueryLibrary/QueryLibraryContext';
 import { AccessControlAction } from 'app/types/accessControl';
@@ -90,6 +91,9 @@ export function UnconfiguredPanelComp(props: PanelProps) {
     }
   };
   const phase = useViewPhase(isActive);
+  const isQuietVisible = phase !== ViewPhase.Active;
+  const isButtonsVisible = phase !== ViewPhase.QuietInitial && phase !== ViewPhase.Quiet;
+  const buttonListInertRef = useInertRef<HTMLDivElement>(!isButtonsVisible);
 
   const onConfigure = () => {
     locationService.partial({ editPanel: props.id });
@@ -162,9 +166,6 @@ export function UnconfiguredPanelComp(props: PanelProps) {
     );
   }
 
-  const isQuietVisible = phase !== ViewPhase.Active;
-  const isButtonsVisible = phase !== ViewPhase.QuietInitial && phase !== ViewPhase.Quiet;
-
   const buttons: Array<{
     key: string;
     icon: IconName;
@@ -236,9 +237,9 @@ export function UnconfiguredPanelComp(props: PanelProps) {
           </div>
 
           <div
+            ref={buttonListInertRef}
             className={cx(styles.buttonList, isCompact && styles.buttonListCompact, !isButtonsVisible && styles.hidden)}
             aria-hidden={!isButtonsVisible}
-            {...(!isButtonsVisible ? { inert: '' } : {})}
           >
             {buttons.map((button, i) => (
               <div
