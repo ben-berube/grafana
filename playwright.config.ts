@@ -208,6 +208,7 @@ export default defineConfig<PluginOptions>({
     withAuth({
       name: 'react19-parity',
       testDir: path.join(testDirRoot, '/react19-parity-suite'),
+      snapshotPathTemplate: `${process.env.REACT19_VISUAL_BASELINE_DIR ?? '.react19-e2e-artifacts/visual-baselines'}/{arg}{ext}`,
     }),
   ],
 });
