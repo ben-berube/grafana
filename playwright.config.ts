@@ -28,6 +28,7 @@ export const baseConfig: PlaywrightTestConfig<PluginOptions, {}> = {
   reporter: [
     ['html'], // pretty
     ['./e2e-playwright/utils/axe-a11y/reporter.ts'], // accessibility reporter
+    ['./e2e-playwright/utils/console-budget/reporter.ts'], // React 19 browser console budget reporter
   ],
   expect: {
     timeout: 10_000,
@@ -203,6 +204,10 @@ export default defineConfig<PluginOptions>({
     withAuth({
       name: 'grafana-e2etest-panel',
       testDir: path.join(testDirRoot, '/test-plugins/grafana-test-panel'),
+    }),
+    withAuth({
+      name: 'react19-parity',
+      testDir: path.join(testDirRoot, '/react19-parity-suite'),
     }),
   ],
 });
