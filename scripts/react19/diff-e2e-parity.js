@@ -4,6 +4,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
+const { findKnownNonReactSignatureForAll } = require('./console-allowlist');
 const { diffAxeReports } = require('./diff-axe-reports');
 const { readAllowlist, listUnits } = require('./units');
 
@@ -167,6 +168,7 @@ function diffConsoleReports(r18Console, r19Console) {
     return {
       available: false,
       newEntries: [],
+      allowlisted: [],
       reactWarnings: [],
       pageErrors: [],
       assetErrors: [],
@@ -176,6 +178,7 @@ function diffConsoleReports(r18Console, r19Console) {
   const r18Tests = r18Console?.tests || {};
   const r19Tests = r19Console.tests || {};
   const newEntries = [];
+  const allowlisted = [];
   const reactWarnings = [];
   const pageErrors = [];
   const assetErrors = [];
@@ -187,9 +190,11 @@ function diffConsoleReports(r18Console, r19Console) {
       r18Counts.set(k, (r18Counts.get(k) || 0) + 1);
     }
     const r19Counts = new Map();
+    const r19EntriesByKey = new Map();
     for (const e of r19Test.entries || []) {
       const k = `${e.level}:${e.normalized}`;
       r19Counts.set(k, (r19Counts.get(k) || 0) + 1);
+      r19EntriesByKey.set(k, [...(r19EntriesByKey.get(k) || []), e]);
       if (e.isReactWarning) {
         reactWarnings.push({ testName, level: e.level, message: e.normalized });
       }
@@ -204,7 +209,12 @@ function diffConsoleReports(r18Console, r19Console) {
     for (const [k, count19] of r19Counts.entries()) {
       const count18 = r18Counts.get(k) || 0;
       if (count19 > count18) {
-        newEntries.push({ testName, entry: k, count18, count19 });
+        const rule = findKnownNonReactSignatureForAll(r19EntriesByKey.get(k));
+        if (rule) {
+          allowlisted.push({ testName, entry: k, count18, count19, ruleId: rule.id });
+        } else {
+          newEntries.push({ testName, entry: k, count18, count19 });
+        }
       }
     }
   }
@@ -212,6 +222,7 @@ function diffConsoleReports(r18Console, r19Console) {
   return {
     available: true,
     newEntries,
+    allowlisted,
     reactWarnings,
     pageErrors,
     assetErrors,
@@ -512,7 +523,7 @@ function main() {
     `- **Runtime proof (\`react-runtime\`):** R18=${runtimeProof.r18Verified}, R19=${runtimeProof.r19Verified}`,
     `- **React 18 totals:** ${summary.totals.r18.passed} passed, ${summary.totals.r18.failed} failed, ${summary.totals.r18.flaky} flaky, ${summary.totals.r18.skipped} skipped (${formatDuration(summary.totals.r18.durationSec)})`,
     `- **React 19 totals:** ${summary.totals.r19.passed} passed, ${summary.totals.r19.failed} failed, ${summary.totals.r19.flaky} flaky (${(r19FlakeRate * 100).toFixed(2)}%), ${summary.totals.r19.skipped} skipped (${formatDuration(summary.totals.r19.durationSec)})`,
-    `- **Console budget:** ${consoleDiff.available ? `${consoleDiff.newEntries.length} new entries, ${consoleDiff.reactWarnings.length} React warnings, ${consoleDiff.pageErrors.length} new pageerrors, ${consoleDiff.assetErrors.length} new asset errors` : 'not collected'}`,
+    `- **Console budget:** ${consoleDiff.available ? `${consoleDiff.newEntries.length} new entries, ${consoleDiff.reactWarnings.length} React warnings, ${consoleDiff.pageErrors.length} new pageerrors, ${consoleDiff.assetErrors.length} new asset errors (${consoleDiff.allowlisted.length} known non-React entries ignored, see \`console-allowlist.js\`)` : 'not collected'}`,
     `- **Axe diff:** ${axeDiff ? `${axeDiff.summary.newRuleRegressions} new rule regressions, ${axeDiff.summary.newTargetRegressions} new target regressions (${axeDiff.summary.testsCompared} tests compared)` : 'not collected'}`,
     '',
     '| Project | React 18 (P/F/Fl/S) | React 19 (P/F/Fl/S) | R19-Only | Pre-existing / Order | Console / Axe | Duration (R18 / R19) | Verdict |',
@@ -558,4 +569,8 @@ function main() {
   process.exit(blocked ? 1 : 0);
 }
 
-main();
+if (require.main === module) {
+  main();
+}
+
+module.exports = { diffConsoleReports };
