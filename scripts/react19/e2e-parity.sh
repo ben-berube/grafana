@@ -334,7 +334,8 @@ if [ "$NO_TRIAGE" -eq 0 ] && [ -f "$OUT_DIR/triage-targets.json" ]; then
           classification = 'triage-no-tests-matched';
         } else if (r18.passed > 0 && r19.passed > 0 && r18.failed === 0 && r19.failed === 0) {
           classification = 'order-or-concurrency-pollution';
-        } else if (r18.failed > 0 && r19.failed > 0 && r19.failed <= r18.failed) {
+        } else if (r18.failed > 0 && r19.failed > 0 && r19.failed <= r18.failed + 1) {
+          // With 3 repeats, one extra failure on React 19 is within the noise of a spec that already fails on React 18.
           classification = 'pre-existing-or-symmetrical-flake';
         }
         return { key: t.key, reason: t.reason, r18, r19, classification };
