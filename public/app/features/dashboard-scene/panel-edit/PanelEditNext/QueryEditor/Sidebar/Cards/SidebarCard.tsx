@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from 'react';
 import { colorManipulator, type GrafanaTheme2 } from '@grafana/data';
 import { t } from '@grafana/i18n';
 import { Checkbox, Icon, useStyles2, useTheme2 } from '@grafana/ui';
+import { useInertRef } from 'app/core/hooks/useInertRef';
 
 import { Actions } from '../../../Actions';
 import { type ActionItem } from '../../../actionItem';
@@ -72,6 +73,7 @@ export const SidebarCard = ({
   const [hasFocusWithin, setHasFocusWithin] = useState(false);
   const shiftRangeSelectRef = useRef(false);
   const { multiSelectMode } = useQueryEditorUIContext();
+  const checkboxInertRef = useInertRef<HTMLDivElement>(!multiSelectMode);
 
   const styles = useStyles2(getStyles, { isSelected, item });
 
@@ -151,9 +153,9 @@ export const SidebarCard = ({
     <div className={styles.wrapper}>
       <div className={styles.cardRow}>
         <div
+          ref={checkboxInertRef}
           aria-hidden={!multiSelectMode}
           className={cx(styles.checkboxWrapper, multiSelectMode && styles.checkboxWrapperOpen)}
-          {...(!multiSelectMode && { inert: '' })}
         >
           {onToggleMultiSelect && (
             <div className={styles.checkboxClickArea} onMouseDownCapture={handleBulkCheckboxMouseDownCapture}>

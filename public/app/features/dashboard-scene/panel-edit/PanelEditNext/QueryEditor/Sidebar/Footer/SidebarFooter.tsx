@@ -3,6 +3,7 @@ import { css, cx } from '@emotion/css';
 import { type GrafanaTheme2 } from '@grafana/data';
 import { t } from '@grafana/i18n';
 import { Button, Icon, Stack, Text, useStyles2 } from '@grafana/ui';
+import { useInertRef } from 'app/core/hooks/useInertRef';
 
 import { FOOTER_HEIGHT, QueryEditorType } from '../../../constants';
 import { trackMultiSelectToggle } from '../../../tracking';
@@ -44,13 +45,15 @@ export function SidebarFooter() {
 
   // Both views are always rendered into the same grid cell; the bar slides over
   // the steady counts and back. `inert` + `aria-hidden` keep the hidden view out
-  // of tab order and the accessibility tree (React 18 needs the object-spread).
+  // of tab order and the accessibility tree.
   const { shouldRender } = getBulkActionsVisibility({
     selectedQueryCount: selectedQueryRefIds.length,
     selectedTransformationCount: selectedTransformationIds.length,
     multiSelectMode,
   });
   const hasBulkActions = !isAlertView && shouldRender;
+  const countsInertRef = useInertRef<HTMLDivElement>(hasBulkActions);
+  const barInertRef = useInertRef<HTMLDivElement>(!hasBulkActions);
 
   const handleSelectClick = () => {
     setMultiSelectMode(true);
@@ -63,11 +66,7 @@ export function SidebarFooter() {
 
   return (
     <div className={styles.footer}>
-      <div
-        className={cx(styles.viewSlot, styles.countsLayout)}
-        aria-hidden={hasBulkActions}
-        {...(hasBulkActions && { inert: '' })}
-      >
+      <div ref={countsInertRef} className={cx(styles.viewSlot, styles.countsLayout)} aria-hidden={hasBulkActions}>
         <div ref={containerRef} className={styles.measuredRegion}>
           <div ref={contentRef}>
             <Stack direction="row" alignItems="center" gap={0.5}>
@@ -108,9 +107,9 @@ export function SidebarFooter() {
         )}
       </div>
       <div
+        ref={barInertRef}
         className={cx(styles.viewSlot, styles.barOverlay, hasBulkActions && styles.barOpen)}
         aria-hidden={!hasBulkActions}
-        {...(!hasBulkActions && { inert: '' })}
       >
         <BulkActionsBar />
       </div>
